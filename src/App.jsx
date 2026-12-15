@@ -1,37 +1,44 @@
-import { useBudget } from "./hooks/useBudget"
-import Header from "./components/Header"
-import Summary from "./components/Summary"
-import TransactionForm from "./components/TransactionForm"
-import TransactionList from "./components/TransactionList"
-import Chart from "./components/Chart"
-import BudgetProgress from "./components/BudgetProgress"
+/** Shell: onboarding first, then the dashboard. */
+import { useEffect, useRef } from "react"
+import { useBudgetStore } from "./store/budgetStore.jsx"
+import Header from "./components/Header.jsx"
+import Summary from "./components/Summary.jsx"
+import Chart from "./components/Chart.jsx"
+import BudgetProgress from "./components/BudgetProgress.jsx"
+import TransactionForm from "./components/TransactionForm.jsx"
+import TransactionList from "./components/TransactionList.jsx"
+import Onboarding from "./components/Onboarding.jsx"
 
-function App() {
-  const budget = useBudget()
+export default function App() {
+  const { data, actions } = useBudgetStore()
+  const generatedMonth = useRef(null)
+
+  useEffect(() => {
+    if (!data.settings.onboardingDone) return
+    const month = new Date().toISOString().slice(0, 7)
+    if (generatedMonth.current === month) return
+    generatedMonth.current = month
+    actions.generateRecurring(new Date(), {
+      recurring: data.recurring,
+      transactions: data.transactions,
+    })
+  }, [data.settings.onboardingDone, data.recurring, data.transactions, actions])
+  if (!data.settings.onboardingDone) {
+    return <Onboarding onComplete={actions.completeOnboarding} />
+  }
 
   return (
     <div className="app">
-      <Header dark={budget.dark} setDark={budget.setDark} onExport={budget.exportCSV} />
+      <Header />
       <main className="main">
-        <Summary stats={budget.stats} />
-
+        <Summary />
         <div className="two-col">
-          <Chart chartData={budget.stats.chartData} />
-          <BudgetProgress
-            byCategory={budget.stats.byCategory}
-            budgets={budget.budgets}
-            onUpdateLimit={budget.updateBudget}
-          />
+          <Chart />
+          <BudgetProgress />
         </div>
-
-        <TransactionForm onAdd={budget.addTransaction} />
-        <TransactionList
-          transactions={budget.transactions}
-          onDelete={budget.deleteTransaction}
-        />
+        <TransactionForm autoFocus />
+        <TransactionList />
       </main>
     </div>
   )
 }
-
-export default App

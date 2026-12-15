@@ -1,77 +1,82 @@
-import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from "recharts"
+/** Donut chart of expenses by category with a table alternative. */
+import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts"
+import { useBudgetStore } from "../store/budgetStore.jsx"
+import { useT } from "../store/I18nContext.jsx"
+import { byCategory } from "../lib/stats.js"
+import { money as moneyFn } from "../lib/i18n.js"
 
-function fmt(n) {
-  return n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })
-}
+function Chart() {
+  const { data } = useBudgetStore()
+  const t = useT()
+  const settings = data.settings
+  const expenseByCat = byCategory(data.transactions, "expense")
 
-function CustomTooltip({ active, payload }) {
-  if (!active || !payload?.length) return null
-  const d = payload[0]
-  return (
-    <div className="chart-tooltip">
-      <span className="chart-tooltip__label">{d.name}</span>
-      <span className="chart-tooltip__value" style={{ color: d.payload.color }}>
-        {fmt(d.value)}
-      </span>
-    </div>
-  )
-}
+  const entries = Object.entries(expenseByCat)
+    .filter(([, amount]) => amount > 0)
+    .map(([categoryId, amount]) => {
+      const category = data.categories.find((c) => c.id === categoryId) || {}
+      return { name: t(category.nameKey || category.name) || categoryId, value: amount, color: category.color }
+    })
+    .sort((a, b) => b.value - a.value)
 
-function CustomLegend({ payload }) {
-  return (
-    <ul className="chart-legend">
-      {payload.map((entry) => (
-        <li key={entry.value} className="chart-legend__item">
-          <span
-            className="chart-legend__dot"
-            style={{ background: entry.payload.color }}
-          />
-          <span className="chart-legend__name">{entry.value}</span>
-          <span className="chart-legend__val">{fmt(entry.payload.value)}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
+  const total = entries.reduce((sum, { value }) => sum + value, 0)
 
-function Chart({ chartData }) {
-  if (!chartData || chartData.length === 0) {
+  if (!entries.length) {
     return (
-      <div className="chart-card">
-        <h2 className="section-title">🥧 Répartition des dépenses</h2>
-        <div className="empty-state">Aucune dépense ce mois-ci</div>
+      <div className="chart-card empty-chart">
+        <h2 className="section-title">{t("reports.breakdown")}</h2>
+        <p className="empty-state">{t("empty.chart")}</p>
       </div>
     )
   }
 
   return (
     <div className="chart-card">
-      <h2 className="section-title">🥧 Répartition des dépenses</h2>
-      <div className="chart-inner">
-        <ResponsiveContainer width="100%" height={280}>
-          <PieChart>
-            <Pie
-              data={chartData}
-              cx="50%"
-              cy="50%"
-              innerRadius="52%"
-              outerRadius="78%"
-              paddingAngle={3}
-              dataKey="value"
-            >
-              {chartData.map((entry, i) => (
-                <Cell key={i} fill={entry.color} stroke="none" />
-              ))}
-            </Pie>
-            <Tooltip content={<CustomTooltip />} />
-            <Legend
-              content={<CustomLegend />}
-              layout="vertical"
-              align="right"
-              verticalAlign="middle"
-            />
-          </PieChart>
-        </ResponsiveContainer>
+      <div className="chart-wrapper">
+        <h2 className="section-title">{t("reports.breakdown")}</h2>
+        <div className="chart-inner">
+          <ResponsiveContainer width="100%" height={280}>
+            <PieChart>
+              <Pie
+                data={entries}
+                cx="50%"
+                cy="50%"
+                innerRadius="52%"
+                outerRadius="78%"
+                paddingAngle={3}
+                dataKey="value"
+              >
+                {entries.map((entry, i) => (
+                  <Cell key={i} fill={entry.color} stroke="none" />
+                ))}
+              </Pie>
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <table className="chart-table" aria-label={t("a11y.tableAlternative")}>
+          <caption className="sr-only">{t("a11y.tableAlternative")}</caption>
+          <thead>
+            <tr>
+              <th>{t("common.category")}</th>
+              <th className="numeric">{t("common.amount")}</th>
+              <th className="numeric">%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((entry) => (
+              <tr key={entry.name}>
+                <td>{entry.name}</td>
+                <td className="numeric">{moneyFn(entry.value, settings.currency)}</td>
+                <td className="numeric">{total ? Math.round((entry.value / total) * 100) : 0}</td>
+              </tr>
+            ))}
+            <tr className="chart-table__total">
+              <td>{t("common.all")}</td>
+              <td className="numeric">{moneyFn(total, settings.currency)}</td>
+              <td className="numeric">100</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   )

@@ -1,0 +1,86 @@
+/* Marge design tokens: warm neutral base, one restrained forest accent. */
+:root {
+  color-scheme: light;
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-ui: "Hanken Grotesk", "Avenir Next", "Segoe UI", sans-serif;
+
+  --bg: #f6f4ef;
+  --surface: #fbfaf7;
+  --surface-2: #efebe2;
+  --surface-3: #e7e2d6;
+  --ink: #1b1a17;
+  --ink-2: #4d4a42;
+  --muted: #7f7a6e;
+  --border: #ded9cc;
+  --border-strong: #c8c2b3;
+
+  --accent: #2f5d4e;
+  --accent-hover: #264a3e;
+  --accent-contrast: #f6f4ef;
+  --accent-soft: #e2ece6;
+
+  --income: #3d6a53;
+  --income-soft: #e3ede6;
+  --expense: #9c4a37;
+  --expense-soft: #f2e2dc;
+  --warning: #8a6320;
+  --warning-soft: #f1e8d4;
+  --danger: #9c4a37;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 1px 2px rgba(27, 26, 23, 0.05);
+  --shadow-md: 0 8px 24px rgba(27, 26, 23, 0.09);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 40px;
+  --space-9: 56px;
+
+  --duration: 180ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Backwards-compatible semantic aliases */
+  --bg-page: var(--bg);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--muted);
+  --income-light: var(--income-soft);
+  --expense-light: var(--expense-soft);
+  --accent-light: var(--accent-soft);
+  --radius: var(--radius-md);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16150f;
+  --surface: #1e1d18;
+  --surface-2: #26241d;
+  --surface-3: #302d24;
+  --ink: #f2efe6;
+  --ink-2: #c3beb0;
+  --muted: #8f8a7d;
+  --border: #33312a;
+  --border-strong: #4b473c;
+
+  --accent: #79a892;
+  --accent-hover: #8ebaa5;
+  --accent-contrast: #12201a;
+  --accent-soft: #24342c;
+
+  --income: #86b39a;
+  --income-soft: #213128;
+  --expense: #d18b74;
+  --expense-soft: #35241e;
+  --warning: #d3a75f;
+  --warning-soft: #332a1b;
+  --danger: #d18b74;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.4);
+}

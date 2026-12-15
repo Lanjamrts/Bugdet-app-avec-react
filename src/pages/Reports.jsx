@@ -1,0 +1,183 @@
+/** Reports: 12-month history, category breakdown, daily heat strip and highlights. */
+import { useMemo, useState } from "react"
+import {
+  BarChart, Bar, LineChart, Line, PieChart, Pie, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer, Cell,
+} from "recharts"
+import { useBudgetStore } from "../store/budgetStore.jsx"
+import { usePeriod } from "../store/periodStore.jsx"
+import { useT } from "../store/I18nContext.jsx"
+import { money, number, monthLabel, date } from "../lib/i18n.js"
+import {
+  history, categoryBreakdown, dailyHeatmap, topExpenses, averageDailySpend,
+  biggestCategoryChange,
+} from "../lib/stats.js"
+import { formatShortMonthLabel } from "../lib/dates.js"
+import { fromMinor } from "../lib/money.js"
+import { SegmentedControl } from "../ui/SegmentedControl.jsx"
+import { EmptyState } from "../ui/EmptyState.jsx"
+
+function ChartTableToggle({ view, setView, t }) {
+  return <SegmentedControl
+    options={[{ value: "chart", label: t("common.chartView") }, { value: "table", label: t("common.tableView") }]}
+    value={view} onChange={setView} label={t("common.filter")} />
+}
+
+export default function Reports() {
+  const { data } = useBudgetStore()
+  const { state } = usePeriod()
+  const t = useT()
+  const currency = data.settings.currency
+  const [historyView, setHistoryView] = useState("chart")
+  const [breakdownView, setBreakdownView] = useState("table")
+
+  const monthly = useMemo(() => history(data.transactions, { months: 12, endKey: state.month }), [data.transactions, state.month])
+  const breakdown = useMemo(() => categoryBreakdown(data.transactions, state.month, data.categories), [data.transactions, state.month, data.categories])
+  const heat = useMemo(() => dailyHeatmap(data.transactions, state.month), [data.transactions, state.month])
+  const top = useMemo(() => topExpenses(data.transactions, 5).filter((tx) => tx.date.startsWith(state.month)), [data.transactions, state.month])
+  const average = useMemo(() => averageDailySpend(data.transactions, { kind: "month", key: state.month }), [data.transactions, state.month])
+  const biggest = biggestCategoryChange(breakdown)
+  const hasData = data.transactions.length > 0
+
+  if (!hasData) return <EmptyState title={t("reports.empty")} hint={t("empty.reports")} />
+
+  const catName = (id) => {
+    const category = data.categories.find((c) => c.id === id)
+    return category ? (t(category.nameKey || category.name) || category.name) : id
+  }
+  const axisLabel = (key) => formatShortMonthLabel(key, data.settings.locale === "en" ? "en-US" : "fr-FR")
+
+  const historyRows = monthly.map((row) => ({
+    ...row,
+    label: axisLabel(row.key),
+    incomeMajor: fromMinor(row.income, currency),
+    expenseMajor: fromMinor(row.expense, currency),
+    netMajor: fromMinor(row.net, currency),
+  }))
+
+  const maxHeat = Math.max(1, ...heat.map((day) => day.amount))
+
+  return (
+    <div className="reports page-stack">
+      <h1 className="page-title">{t("reports.title")}</h1>
+      <section className="panel">
+        <div className="panel__head">
+          <h2 className="panel__title">{t("reports.incomeVsExpense")} · {t("reports.netSavings")}</h2>
+          <ChartTableToggle view={historyView} setView={setHistoryView} t={t} />
+        </div>
+        {historyView === "chart" ? (
+          <div className="report-chart">
+            <ResponsiveContainer width="100%" height={280}>
+              <BarChart data={historyRows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} />
+                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12, color: "var(--ink)" }} formatter={(value, name) => [money(Math.round(value * 100), currency), name]} />
+                <Bar dataKey="incomeMajor" name={t("summary.income")} fill="var(--income)" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="expenseMajor" name={t("summary.expense")} fill="var(--expense)" radius={[3, 3, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+            <ResponsiveContainer width="100%" height={140}>
+              <LineChart data={historyRows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="var(--border)" />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
+                <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} />
+                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12, color: "var(--ink)" }} formatter={(value) => money(Math.round(value * 100), currency)} />
+                <Line type="monotone" dataKey="netMajor" name={t("reports.netSavings")} stroke="var(--accent)" strokeWidth={2} dot={false} />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <table className="data-table">
+            <caption className="sr-only">{t("a11y.tableAlternative")}</caption>
+            <thead><tr><th>{t("common.date")}</th><th className="numeric">{t("summary.income")}</th><th className="numeric">{t("summary.expense")}</th><th className="numeric">{t("reports.netSavings")}</th></tr></thead>
+            <tbody>{monthly.map((row) => (
+              <tr key={row.key}>
+                <td>{monthLabel(row.key)}</td>
+                <td className="numeric">{money(row.income, currency)}</td>
+                <td className="numeric">{money(row.expense, currency)}</td>
+                <td className="numeric">{money(row.net, currency)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="panel">
+        <div className="panel__head">
+          <h2 className="panel__title">{t("reports.breakdown")}</h2>
+          <ChartTableToggle view={breakdownView} setView={setBreakdownView} t={t} />
+        </div>
+        {breakdown.length === 0 ? <p className="panel__hint">{t("reports.empty")}</p> : (
+          <table className="data-table">
+            <caption className="sr-only">{t("a11y.tableAlternative")}</caption>
+            <thead><tr><th>{t("common.category")}</th><th className="numeric">{t("common.amount")}</th><th className="numeric">%</th><th className="numeric">{t("summary.vsPrevious")}</th></tr></thead>
+            <tbody>{breakdown.map((row) => (
+              <tr key={row.categoryId}>
+                <td><span className="legend-dot" style={{ background: data.categories.find((c) => c.id === row.categoryId)?.color }} aria-hidden="true" />{catName(row.categoryId)}</td>
+                <td className="numeric">{money(row.amount, currency)}</td>
+                <td className="numeric">{number(row.percent)} %</td>
+                <td className={`numeric ${row.delta > 0 ? "text-expense" : row.delta < 0 ? "text-income" : ""}`}>
+                  {row.delta > 0 ? "+" : ""}{number(row.deltaPercent)} %
+                </td>
+              </tr>
+            ))}</tbody>
+          </table>
+        )}
+        {breakdownView === "chart" && breakdown.length > 0 && (
+          <div className="breakdown-visual">
+            <div className="breakdown-visual__donut">
+              <ResponsiveContainer width="100%" height={220}>
+                <PieChart>
+                  <Pie data={breakdown} dataKey="amount" nameKey="categoryId" cx="50%" cy="50%" innerRadius="55%" outerRadius="80%" paddingAngle={2} stroke="none" isAnimationActive={false}>
+                    {breakdown.map((row) => <Cell key={row.categoryId} fill={data.categories.find((c) => c.id === row.categoryId)?.color || "#7A7A72"} />)}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="breakdown-bars" aria-hidden="true">
+              {breakdown.slice(0, 8).map((row) => (
+                <div key={row.categoryId} className="breakdown-bar">
+                  <span>{catName(row.categoryId)}</span>
+                  <span className="breakdown-bar__track"><span style={{ width: `${row.percent}%`, background: data.categories.find((c) => c.id === row.categoryId)?.color }} /></span>
+                  <span className="numeric">{number(row.percent)} %</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+
+      <section className="panel">
+        <h2 className="panel__title">{t("reports.dailySpend")}</h2>
+        <div className="heat-strip" role="img" aria-label={`${t("reports.dailySpend")} ${state.month}`}>
+          {heat.map((day) => (
+            <span key={day.date} className="heat-strip__cell" title={`${date(day.date)}: ${money(day.amount, currency)}`}
+              style={{ opacity: 0.18 + (day.amount / maxHeat) * 0.82 }} />
+          ))}
+        </div>
+        <table className="data-table data-table--compact">
+          <caption className="sr-only">{t("a11y.tableAlternative")}</caption>
+          <thead><tr><th>{t("common.date")}</th><th className="numeric">{t("common.amount")}</th></tr></thead>
+          <tbody>{heat.filter((day) => day.amount > 0).map((day) => (
+            <tr key={day.date}><td>{date(day.date)}</td><td className="numeric">{money(day.amount, currency)}</td></tr>
+          ))}</tbody>
+        </table>
+      </section>
+
+      <section className="report-highlights">
+        <div className="panel"><h2 className="panel__title">{t("reports.top5")}</h2>
+          <ol className="report-list">{top.map((tx) => (
+            <li key={tx.id}><span>{tx.note || catName(tx.categoryId)}</span><span className="numeric">{money(tx.amount, currency)}</span></li>
+          ))}</ol>
+        </div>
+        <div className="panel"><h2 className="panel__title">{t("summary.averageDaily")}</h2>
+          <p className="report-big">{money(average, currency)}</p>
+        </div>
+        <div className="panel"><h2 className="panel__title">{t("reports.biggestChange")}</h2>
+          {biggest ? <p className="report-big">{catName(biggest.categoryId)}<br /><span className={biggest.delta > 0 ? "text-expense" : "text-income"}>{biggest.delta > 0 ? "+" : ""}{number(biggest.deltaPercent)} %</span></p> : <p className="panel__hint">{t("reports.empty")}</p>}
+        </div>
+      </section>
+    </div>
+  )
+}

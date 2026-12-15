@@ -1,140 +1,127 @@
-/** Add a transaction form with inline validation and keyboard handling. */
-import { useMemo, useRef, useState } from "react"
+/** Add/edit transaction form. Supports transfers and recurring rules. */
+import { useMemo, useState } from "react"
 import { useBudgetStore } from "../store/budgetStore.jsx"
 import { useT } from "../store/I18nContext.jsx"
-import { toMinor } from "../lib/money.js"
 import { todayLocal } from "../lib/dates.js"
+import { Button } from "../ui/Button.jsx"
+import { Input } from "../ui/Input.jsx"
+import { Select } from "../ui/Select.jsx"
+import { MoneyInput } from "../ui/MoneyInput.jsx"
+import { createId } from "../lib/id.js"
 
-const VALID_TYPES = ["expense", "income"]
+const TYPES = ["expense", "income", "transfer"]
+const FREQUENCIES = ["weekly", "monthly", "yearly"]
 
-function parseAmount(raw, currency) {
-  const minor = toMinor(raw, currency)
-  return Number.isSafeInteger(minor) ? minor : null
-}
-
-export default function TransactionForm() {
+/** @param {{transaction?: import("../lib/schema.js").Transaction, onClose: () => void}} props */
+export default function TransactionForm({ transaction, onClose }) {
   const { data, actions } = useBudgetStore()
   const t = useT()
-  const settings = data.settings
-  const [type, setType] = useState("expense")
-  const [amountRaw, setAmountRaw] = useState("")
-  const [categoryId, setCategoryId] = useState(() => data.categories.find((c) => c.type === "expense")?.id || "")
-  const [accountId, setAccountId] = useState(() => data.accounts.find((a) => !a.archived)?.id || "")
-  const [date, setDate] = useState(todayLocal())
-  const [note, setNote] = useState("")
+  const currency = data.settings.currency
+  const [type, setType] = useState(transaction?.type || "expense")
+  const [amount, setAmount] = useState(transaction?.amount || 0)
+  const [categoryId, setCategoryId] = useState(transaction?.categoryId || "")
+  const [accountId, setAccountId] = useState(transaction?.accountId || data.accounts[0]?.id || "")
+  const [toAccountId, setToAccountId] = useState(data.accounts[1]?.id || data.accounts[0]?.id || "")
+  const [date, setDate] = useState(transaction?.date || todayLocal())
+  const [note, setNote] = useState(transaction?.note || "")
+  const [recurring, setRecurring] = useState(Boolean(transaction?.recurringId))
+  const [frequency, setFrequency] = useState("monthly")
+  const [endDate, setEndDate] = useState("")
   const [errors, setErrors] = useState({})
-  const amountInput = useRef(null)
-  const submittingRef = useRef(false)
 
-  const categories = useMemo(() => data.categories.filter((c) => c.type === type), [data.categories, type])
+  const categories = useMemo(() => data.categories.filter((c) => c.type === type && !c.archived), [data.categories, type])
   const accounts = data.accounts.filter((a) => !a.archived)
+  const activeCategory = categoryId && categories.some((c) => c.id === categoryId) ? categoryId : categories[0]?.id || ""
 
   const validate = () => {
     const next = {}
-    if (!amountRaw.trim()) next.amount = t("validation.amountRequired")
-    else {
-      const minor = parseAmount(amountRaw, settings.currency)
-      if (minor === null) next.amount = t("validation.amountInvalid")
-      else if (minor <= 0) next.amount = t("validation.amountPositive")
-    }
-    if (!categoryId) next.category = t("validation.categoryRequired")
-    if (!date) next.date = t("validation.dateInvalid")
+    if (!Number.isSafeInteger(amount) || amount <= 0) next.amount = t("validation.amountPositive")
+    if (!activeCategory && type !== "transfer") next.category = t("validation.categoryRequired")
+    if (!date) next.date = t("validation.dateRequired")
+    if (type === "transfer" && accountId === toAccountId) next.account = t("validation.differentAccounts")
     setErrors(next)
     return Object.keys(next).length === 0
   }
 
-  const handleSubmit = (e) => {
-    e.preventDefault()
-    if (submittingRef.current) return
+  const save = (event) => {
+    event.preventDefault()
     if (!validate()) return
-    const minor = parseAmount(amountRaw, settings.currency)
-    actions.addTransaction({ type, amount: minor, categoryId, accountId, note, date })
-    setAmountRaw("")
-    setNote("")
-    setDate(todayLocal())
-    setErrors({})
-    submittingRef.current = true
-    setTimeout(() => { submittingRef.current = false }, 300)
-  }
-
-  const handleKey = (e) => {
-    if (e.key === "Escape") {
-      setAmountRaw("")
-      setNote("")
-      setErrors({})
+    if (type === "transfer") {
+      actions.addTransfer({ fromAccountId: accountId, toAccountId, amount, date, note })
+      onClose()
+      return
     }
+    const rulePayload = {
+      type, amount, categoryId: activeCategory, accountId, note,
+      frequency, startDate: date,
+      ...(endDate ? { endDate } : {}),
+    }
+    if (transaction) {
+      actions.updateTransaction(transaction.id, { type, amount, categoryId: activeCategory, accountId, date, note })
+      if (transaction.recurringId) {
+        if (recurring) actions.updateRecurring(transaction.recurringId, rulePayload)
+        else actions.deleteRecurring(transaction.recurringId)
+      } else if (recurring) {
+        const ruleId = createId("rec")
+        actions.updateTransaction(transaction.id, { recurringId: ruleId })
+        actions.addRecurring({ ...rulePayload, id: ruleId, lastGeneratedDate: date })
+      }
+    } else {
+      const ruleId = recurring ? createId("rec") : undefined
+      actions.addTransaction({
+        type, amount, categoryId: activeCategory, accountId, date, note,
+        ...(ruleId ? { recurringId: ruleId } : {}),
+      })
+      if (ruleId) actions.addRecurring({ ...rulePayload, id: ruleId, lastGeneratedDate: date })
+    }
+    onClose()
   }
 
   return (
-    <form className="form-card" onSubmit={handleSubmit} onKeyDown={handleKey}>
-      <h2 className="section-title">{t("transaction.add")}</h2>
-      <div className="type-toggle" role="group" aria-label={t("common.type")}>
-        {VALID_TYPES.map((value) => (
-          <button
-            type="button"
-            key={value}
-            className={`type-btn ${type === value ? "type-btn--active " + value : ""}`}
-            onClick={() => {
-              setType(value)
-              setCategoryId(data.categories.find((c) => c.type === value)?.id || "")
-            }}
+    <form className="tx-form" onSubmit={save} noValidate>
+      <div className="segmented segmented--wide" role="group" aria-label={t("common.type")}>
+        {TYPES.map((value) => (
+          <button type="button" key={value} className={`segmented__item ${type === value ? "is-active" : ""}`}
             aria-pressed={type === value}
-          >
+            onClick={() => { setType(value); setCategoryId("") }}>
             {t(`transaction.${value}`)}
           </button>
         ))}
       </div>
-      <div className="form-grid">
-        <div className="form-group">
-          <label className="form-label" htmlFor="amount">{t("common.amount")}</label>
-          <input
-            id="amount"
-            ref={amountInput}
-            className={`form-input ${errors.amount ? "input--error" : ""}`}
-            type="text"
-            placeholder="0,00"
-            value={amountRaw}
-            onChange={(e) => setAmountRaw(e.target.value)}
-            aria-describedby={errors.amount ? "amount-error" : undefined}
-            aria-invalid={!!errors.amount}
-          />
-          {errors.amount && <span id="amount-error" className="error-message" role="alert">{errors.amount}</span>}
+      <MoneyInput label={t("common.amount")} value={amount} onChange={setAmount} currency={currency} error={errors.amount} />
+      {type !== "transfer" && (
+        <Select label={t("common.category")} value={activeCategory} error={errors.category}
+          onChange={(e) => setCategoryId(e.target.value)}
+          options={categories.map((c) => ({ value: c.id, label: t(c.nameKey || c.name) || c.name }))} />
+      )}
+      <Select label={type === "transfer" ? t("transaction.fromAccount") : t("common.account")} value={accountId}
+        onChange={(e) => setAccountId(e.target.value)}
+        options={accounts.map((a) => ({ value: a.id, label: t(a.nameKey || a.name) || a.name }))} />
+      {type === "transfer" && (
+        <Select label={t("transaction.toAccount")} value={toAccountId} error={errors.account}
+          onChange={(e) => setToAccountId(e.target.value)}
+          options={accounts.map((a) => ({ value: a.id, label: t(a.nameKey || a.name) || a.name }))} />
+      )}
+      <Input label={t("common.date")} type="date" value={date} error={errors.date} onChange={(e) => setDate(e.target.value)} />
+      <Input label={t("common.note")} value={note} placeholder={t("common.optional")} onChange={(e) => setNote(e.target.value)} />
+      {type !== "transfer" && (
+        <div className="tx-form__recurring">
+          <label className="checkbox">
+            <input type="checkbox" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} />
+            {t("transaction.recurring")}
+          </label>
+          {recurring && (
+            <div className="tx-form__recurring-fields">
+              <Select label={t("transaction.frequency")} value={frequency} onChange={(e) => setFrequency(e.target.value)}
+                options={FREQUENCIES.map((f) => ({ value: f, label: t(`transaction.${f}`) }))} />
+              <Input label={t("transaction.endDate")} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            </div>
+          )}
         </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="category">{t("common.category")}</label>
-          <select id="category" className="form-input" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-describedby={errors.category ? "category-error" : undefined} aria-invalid={!!errors.category}>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {t(category.nameKey || category.name) || category.name}
-              </option>
-            ))}
-          </select>
-          {errors.category && <span id="category-error" className="error-message" role="alert">{errors.category}</span>}
-        </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="account">{t("common.account")}</label>
-          <select id="account" className="form-input" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>{t(account.nameKey || account.name) || account.name}</option>
-            ))}
-          </select>
-        </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="date">{t("common.date")}</label>
-          <input id="date" className="form-input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="note">{t("common.note")}</label>
-          <input id="note" className="form-input" type="text" placeholder={t("common.optional")} value={note} onChange={(e) => setNote(e.target.value)} />
-        </div>
-      </div>
+      )}
       <div className="form-actions">
-        <button type="button" className="btn btn-ghost" onClick={() => {
-          setAmountRaw("")
-          setNote("")
-          setErrors({})
-        }}>{t("common.reset")}</button>
-        <button type="submit" className="btn btn-primary btn-full">{t("common.save")}</button>
+        <Button variant="ghost" type="button" onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="primary" type="submit">{t("common.save")}</Button>
       </div>
     </form>
   )

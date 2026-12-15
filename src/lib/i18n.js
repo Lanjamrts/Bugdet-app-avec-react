@@ -2,7 +2,7 @@
  * Lightweight internationalisation: FR/EN dictionaries, pluralisation via
  * Intl.PluralRules and number/date formatting via Intl. No heavy dependency.
  */
-import { formatMoney, formatNumber as formatNumberValue } from "./money.js"
+import { formatMoney, formatMoneyParts as formatMoneyPartsValue, formatNumber as formatNumberValue } from "./money.js"
 import { formatDate as formatDateValue, formatMonthLabel } from "./dates.js"
 
 export const LOCALES = ["fr", "en"]
@@ -91,6 +91,7 @@ const fr = {
   "common.category": "Catégorie",
   "common.account": "Compte",
   "common.note": "Note",
+  "common.select": "Sélectionner",
   "common.showMore": "Afficher plus",
   "common.tableView": "Vue tableau",
   "common.chartView": "Vue graphique",
@@ -117,7 +118,7 @@ const fr = {
   "period.from": "Du",
   "period.to": "Au",
 
-  "summary.balance": "Solde du période",
+  "summary.balance": "Solde de la période",
   "summary.income": "Revenus",
   "summary.expense": "Dépenses",
   "summary.savingsRate": "Taux d'épargne",
@@ -412,6 +413,7 @@ const en = {
   "common.category": "Category",
   "common.account": "Account",
   "common.note": "Note",
+  "common.select": "Select",
   "common.showMore": "Show more",
   "common.tableView": "Table view",
   "common.chartView": "Chart view",
@@ -763,6 +765,17 @@ export function t(key, params = {}, locale = getLocale()) {
  */
 export function money(minor, currency, locale = getLocale()) {
   return formatMoney(minor, currency, intlLocale(locale))
+}
+
+/**
+ * Split a money amount into parts with the active locale.
+ * @param {number} minor
+ * @param {string} currency
+ * @param {"fr"|"en"} [locale=getLocale()]
+ * @returns {{negative: boolean, integer: string, fraction: string, currency: string, decimal: string}}
+ */
+export function moneyParts(minor, currency, locale = getLocale()) {
+  return formatMoneyPartsValue(minor, currency, intlLocale(locale))
 }
 
 /**

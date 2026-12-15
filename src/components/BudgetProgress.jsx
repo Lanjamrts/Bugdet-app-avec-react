@@ -1,152 +1,148 @@
-/** Per-category budget limits with inline editing and three states. */
-import { useMemo, useState } from "react"
+/** Per-category and total budgets with inline limits and three explicit states. */
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useBudgetStore } from "../store/budgetStore.jsx"
+import { usePeriod } from "../store/periodStore.jsx"
+import { usePeriodTransactions } from "../hooks/useScoped.js"
 import { useT } from "../store/I18nContext.jsx"
-import { byCategory } from "../lib/stats.js"
-import { shiftMonthKey } from "../lib/dates.js"
+import { byCategory, projectedMonthSpend } from "../lib/stats.js"
+import { shiftMonthKey, daysInMonthKey, todayLocal } from "../lib/dates.js"
 import { toMinor, fromMinor } from "../lib/money.js"
-import { money as moneyFn } from "../lib/i18n.js"
+import { money } from "../lib/i18n.js"
+import { ProgressBar } from "../ui/ProgressBar.jsx"
 import { Icon } from "../ui/Icon.jsx"
+import { Button } from "../ui/Button.jsx"
+
+const STATE_ICON = { under: "check", warning: "circle", over: "arrowUp", "no-limit": "minus" }
+
+function stateFor(spent, limit) {
+  if (limit === null) return { state: "no-limit", label: "budget.noLimit" }
+  const ratio = spent / limit
+  if (ratio >= 1) return { state: "over", label: "budget.over" }
+  if (ratio >= 0.8) return { state: "warning", label: "budget.warning" }
+  return { state: "under", label: "budget.under" }
+}
+
+function LimitEditor({ value, currency, onSave, onCancel, label }) {
+  const [raw, setRaw] = useState(value === null ? "" : String(fromMinor(value, currency)))
+  const inputRef = useRef(null)
+  useEffect(() => { inputRef.current?.focus() }, [])
+  return (
+    <span className="limit-editor">
+      <input
+        ref={inputRef}
+        className="limit-editor__input"
+        value={raw}
+        aria-label={label}
+        onChange={(event) => setRaw(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            const minor = raw.trim() === "" ? null : toMinor(raw, currency)
+            onSave(Number.isSafeInteger(minor) && minor >= 0 ? minor : null)
+          }
+          if (event.key === "Escape") onCancel()
+        }}
+        onBlur={() => {
+          const minor = raw.trim() === "" ? null : toMinor(raw, currency)
+          onSave(Number.isSafeInteger(minor) && minor >= 0 ? minor : null)
+        }}
+      />
+    </span>
+  )
+}
 
 export default function BudgetProgress() {
   const { data, actions } = useBudgetStore()
+  const { state: periodState } = usePeriod()
+  const transactions = usePeriodTransactions()
   const t = useT()
-  const settings = data.settings
-  const now = new Date()
-  const month = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0")
+  const currency = data.settings.currency
+  const month = periodState.month
   const prevMonth = shiftMonthKey(month, -1) || month
-  const expenseByCat = byCategory(data.transactions, "expense")
+  const totals = useMemo(() => byCategory(transactions, "expense"), [transactions])
+  const [editing, setEditing] = useState(null)
 
-  const bars = useMemo(() => {
-    return data.categories
-      .filter((category) => category.type === "expense")
-      .map((category) => {
-        const spent = expenseByCat[category.id] || 0
-        const limit =
-          data.budgets.byMonth[month]?.[category.id] ?? data.budgets.defaults[category.id] ?? null
-        return { category, spent, limit }
-      })
-  }, [data.categories, expenseByCat, data.budgets, month])
+  const bars = useMemo(() => data.categories
+    .filter((category) => category.type === "expense")
+    .map((category) => {
+      const spent = totals[category.id] || 0
+      const limit = data.budgets.byMonth[month]?.[category.id] ?? data.budgets.defaults[category.id] ?? null
+      return { category, spent, limit }
+    }), [data.categories, data.budgets, month, totals])
 
-  const [editingId, setEditingId] = useState(null)
-  const [inputValue, setInputValue] = useState("")
-
-  const startEdit = (category) => {
-    setEditingId(category.id)
-    setInputValue(category.limit === null ? "" : String(fromMinor(category.limit, settings.currency)))
-  }
-
-  const saveEdit = (category) => {
-    const raw = inputValue.replace(/[^0-9.,]/g, "")
-    const minor = raw === "" ? null : toMinor(raw, settings.currency)
-    if (minor === null || minor < 0) {
-      setInputValue(category.limit === null ? "" : String(fromMinor(category.limit, settings.currency)))
-      setEditingId(null)
-      return
-    }
-    actions.setBudget(category.id, minor, null)
-    setEditingId(null)
-  }
-
-  const cancelEdit = (category) => {
-    setInputValue(category.limit === null ? "" : String(fromMinor(category.limit, settings.currency)))
-    setEditingId(null)
-  }
-
-  const stateFor = (spent, limit) => {
-    if (limit === null) return { state: "no-limit" }
-    const pct = spent / limit
-    if (pct >= 1) return { state: "over", pct }
-    if (pct >= 0.8) return { state: "warning", pct }
-    return { state: "under", pct }
-  }
-
-  if (bars.length === 0) {
-    return (
-      <div className="budget-card empty-state">
-        <h2 className="section-title">{t("budget.title")}</h2>
-        <p>{t("empty.budget")}</p>
-      </div>
-    )
-  }
+  const totalSpent = Object.values(totals).reduce((sum, value) => sum + value, 0)
+  const totalLimit = data.budgets.total.byMonth[month] ?? data.budgets.total.default
+  const projected = projectedMonthSpend(totalSpent, Math.max(1, Number(todayLocal().slice(8, 10))), daysInMonthKey(month) || 30)
 
   return (
-    <div className="budget-card">
-      <div className="budget-card__header">
-        <h2 className="section-title" style={{ margin: 0 }}>
-          {t("budget.title")}
-        </h2>
-        <span className="budget-card__hint">{t("budget.defaultHint")}</span>
+    <section className="panel">
+      <div className="panel__head">
+        <h2 className="panel__title">{t("budget.title")}</h2>
+        <Button variant="ghost" size="sm" onClick={() => actions.copyBudgets(prevMonth, month)}>
+          <Icon name="copy" size={14} /> {t("budget.copyLastMonth")}
+        </Button>
       </div>
-      <div className="budget-list">
+      <div className="budget-total">
+        <div>
+          <span className="budget-total__label">{t("budget.total")}</span>
+          <span className="budget-total__value">{money(totalSpent, currency)}</span>
+          {editing === "total" ? (
+            <LimitEditor
+              value={totalLimit ?? null}
+              currency={currency}
+              label={t("budget.total")}
+              onSave={(value) => { actions.setTotalBudget(value, null); setEditing(null) }}
+              onCancel={() => setEditing(null)}
+            />
+          ) : (
+            <button type="button" className="budget-total__limit" onClick={() => setEditing("total")}>
+              / {totalLimit === null || totalLimit === undefined ? t("budget.noLimit") : money(totalLimit, currency)} <Icon name="pencil" size={12} />
+            </button>
+          )}
+        </div>
+        <span className="budget-total__projected">{t("budget.projected", { amount: money(projected, currency) })}</span>
+      </div>
+      <ul className="budget-list">
         {bars.map(({ category, spent, limit }) => {
-          const { state: barState } = stateFor(spent, limit)
-          const isEditing = editingId === category.id
+          const { state: barState, label } = stateFor(spent, limit)
+          const isEditing = editing === category.id
           return (
-            <div key={category.id} className={`budget-bar budget-bar--${barState}`}>
-              <div className="budget-bar__header">
-                <div className="budget-bar__cat">
-                  <span className="budget-bar__icon" style={{ background: `${category.color}22`, color: category.color }}>
-                    <Icon name={category.icon} size={20} />
-                  </span>
-                  <span className="budget-bar__name">{t(category.nameKey || category.name) || category.name}</span>
-                </div>
-                <div className="budget-bar__amounts">
-                  <span className="budget-bar__spent">{moneyFn(spent, settings.currency)}</span>
-                  <span className="budget-bar__sep">/</span>
-                  {isEditing ? (
-                    <input
-                      className="budget-bar__input"
-                      type="text"
-                      value={inputValue}
-                      autoFocus
-                      onChange={(e) => setInputValue(e.target.value)}
-                      onBlur={() => saveEdit(category)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") e.target.blur()
-                        if (e.key === "Escape") cancelEdit(category)
-                      }}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className="budget-bar__limit"
-                      title={t("budget.editLimit")}
-                      onClick={() => startEdit(category)}
-                    >
-                      {limit === null ? t("budget.noLimit") : moneyFn(limit, settings.currency)}{" "}
-                      <Icon name="pencil" size={14} />
-                    </button>
-                  )}
-                  <span className={`budget-bar__state ${barState}`}>{t(`budget.${barState}`)}</span>
-                </div>
-              </div>
-              <div className="budget-track">
-                <div
-                  className="budget-fill"
-                  style={{
-                    width: limit === null ? 0 : Math.min(Math.round((spent / limit) * 100), 100),
-                    role: "progressbar",
-                    "aria-valuemin": 0,
-                    "aria-valuemax": limit || 100,
-                    "aria-valuenow": spent,
-                  }}
+            <li key={category.id} className={`budget-row budget-row--${barState}`}>
+              <span className="budget-row__dot" style={{ background: category.color }} aria-hidden="true" />
+              <span className="budget-row__name">{t(category.nameKey || category.name) || category.name}</span>
+              <div className="budget-row__bar">
+                <ProgressBar
+                  value={spent}
+                  max={limit ?? Math.max(spent, 1)}
+                  state={barState}
+                  label={`${t(category.nameKey || category.name) || category.name}: ${t("a11y.progress")}`}
                 />
               </div>
-              {barState === "over" && (
-                <p className="budget-bar__warning">
-                  {t("budget.over", { amount: moneyFn(spent - limit, settings.currency) })}
-                </p>
-              )}
-            </div>
+              <span className="budget-row__numbers">
+                <span className="numeric">{money(spent, currency)}</span>
+                {isEditing ? (
+                  <LimitEditor
+                    value={limit}
+                    currency={currency}
+                    label={t("budget.editLimit")}
+                    onSave={(value) => { actions.setBudget(category.id, value, null); setEditing(null) }}
+                    onCancel={() => setEditing(null)}
+                  />
+                ) : (
+                  <button type="button" className="budget-row__limit" onClick={() => setEditing(category.id)}>
+                    {limit === null ? t("budget.noLimit") : money(limit, currency)} <Icon name="pencil" size={11} />
+                  </button>
+                )}
+              </span>
+              <span className={`budget-row__state budget-row__state--${barState}`}>
+                <Icon name={STATE_ICON[barState]} size={13} />
+                {barState === "over"
+                  ? t(label, { amount: money(spent - limit, currency) })
+                  : t(label)}
+              </span>
+            </li>
           )
         })}
-      </div>
-      <div className="budget-card__header" style={{ marginTop: 1.25, borderTop: "1px solid var(--border)" }}>
-        <button type="button" className="btn btn-ghost" onClick={() => actions.copyBudgets(prevMonth, month)}>
-          {t("budget.copyLastMonth")}
-        </button>
-      </div>
-    </div>
+      </ul>
+    </section>
   )
 }

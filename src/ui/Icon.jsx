@@ -6,7 +6,7 @@ import {
   FileDown, FileUp, Filter, Gift, Gamepad2, GraduationCap, HeartPulse,
   House, Laptop, LayoutDashboard, Menu, Minus, Moon, Package, Pencil, Plus,
   ReceiptText, Repeat2, RotateCcw, Search, Settings2, ShoppingBag,
-  Sparkles, Sun, Target, Trash2, TrendingUp, Upload, X,
+  Sparkles, Sun, Target, Trash2, TrendingUp, Upload, Wallet, X,
 } from "lucide-react"
 
 const ICONS = {
@@ -21,7 +21,7 @@ const ICONS = {
   moon: Moon, package: Package, pencil: Pencil, plus: Plus, receipt: ReceiptText,
   repeat: Repeat2, restore: RotateCcw, search: Search, settings: Settings2,
   sparkles: Sparkles, sun: Sun, target: Target, trash: Trash2, trending: TrendingUp,
-  upload: Upload, x: X,
+  upload: Upload, wallet: Wallet, x: X,
 }
 
 /**

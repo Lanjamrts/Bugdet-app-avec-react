@@ -200,7 +200,10 @@ function buildActions(dispatch) {
       })
     },
     addRecurring(input) {
-      dispatch({ type: ACTIONS.ADD_RECURRING, payload: { rule: { id: createId("rec"), ...input } } })
+      dispatch({
+        type: ACTIONS.ADD_RECURRING,
+        payload: { rule: { id: input.id || createId("rec"), ...input } },
+      })
     },
     updateRecurring(id, patch) {
       dispatch({ type: ACTIONS.UPDATE_RECURRING, payload: { id, patch } })
@@ -265,6 +268,11 @@ export function BudgetProvider({ children, storage }) {
   const [state, dispatch] = useReducer(reducer, undefined, initStore)
   const skipPersist = useRef(false)
   const firstPersist = useRef(true)
+  const latestData = useRef(state.data)
+
+  useEffect(() => {
+    latestData.current = state.data
+  }, [state.data])
 
   useEffect(() => {
     setLocale(state.data.settings.locale)
@@ -286,6 +294,22 @@ export function BudgetProvider({ children, storage }) {
     }, 250)
     return () => clearTimeout(timer)
   }, [state.data, state.storageAvailable, activeStorage])
+
+  useEffect(() => {
+    if (!activeStorage || !state.storageAvailable) return undefined
+    const flush = () => saveState(latestData.current, activeStorage)
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush()
+    }
+    globalThis.addEventListener?.("pagehide", flush)
+    globalThis.addEventListener?.("beforeunload", flush)
+    document.addEventListener?.("visibilitychange", onVisibility)
+    return () => {
+      globalThis.removeEventListener?.("pagehide", flush)
+      globalThis.removeEventListener?.("beforeunload", flush)
+      document.removeEventListener?.("visibilitychange", onVisibility)
+    }
+  }, [activeStorage, state.storageAvailable])
 
   useEffect(() => {
     if (!activeStorage) return undefined

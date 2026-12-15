@@ -1,1 +1,16 @@
-// Vitest setup. No global matchters needed beyond vitest's `expect`.
+import "@testing-library/jest-dom/vitest"
+import { cleanup } from "@testing-library/react"
+import { afterEach } from "vitest"
+
+afterEach(() => {
+  cleanup()
+  localStorage.clear()
+  document.documentElement.removeAttribute("data-theme")
+  if (typeof globalThis.matchMedia !== "function") {
+    globalThis.matchMedia = () => ({
+      matches: false,
+      addEventListener() {},
+      removeEventListener() {},
+    })
+  }
+})

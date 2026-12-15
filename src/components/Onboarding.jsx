@@ -1,13 +1,13 @@
 /** First launch: choose language, currency, and whether to load demo data. */
 import { useState } from "react"
 import { useT } from "../store/I18nContext.jsx"
-import { getCurrencyOptions } from "../lib/i18n.js"
+import { getCurrencyOptions, setLocale } from "../lib/i18n.js"
 
 const CURRENCY_CHOICES = ["EUR", "USD", "GBP", "CHF", "MGA"]
 
 export default function Onboarding({ onComplete }) {
   const t = useT()
-  const [locale, setLocale] = useState("fr")
+  const [locale, setLocaleState] = useState("fr")
   const [currency, setCurrency] = useState("EUR")
   const [demo, setDemo] = useState(false)
 
@@ -20,7 +20,7 @@ export default function Onboarding({ onComplete }) {
         <p className="onboarding__subtitle">{t("onboarding.subtitle")}</p>
         <div className="onboarding__field">
           <label className="onboarding__label" htmlFor="locale">{t("onboarding.language")}</label>
-          <select id="locale" className="onboarding__select" value={locale} onChange={(e) => setLocale(e.target.value)}>
+          <select id="locale" className="onboarding__select" value={locale} onChange={(e) => { setLocale(e.target.value); setLocaleState(e.target.value) }}>
             {["fr", "en"].map((code) => (
               <option key={code} value={code}>{t(`settings.language`)}: {code === "fr" ? "Français" : "English"}</option>
             ))}

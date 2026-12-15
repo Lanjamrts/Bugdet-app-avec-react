@@ -43,6 +43,7 @@ export function generateDemoData({ currency = "EUR", now = new Date(), seed = 7 
   const amount = (value) => toMinor(value, currency)
   const transactions = []
   const currentDay = now.getDate()
+  const todayDate = dateInMonth(todayKey, currentDay)
 
   const push = (type, categoryId, note, date, major) => {
     transactions.push({
@@ -126,6 +127,7 @@ export function generateDemoData({ currency = "EUR", now = new Date(), seed = 7 
       note: "Salaire",
       frequency: "monthly",
       startDate: dateInMonth(todayKey, 1),
+      lastGeneratedDate: todayDate,
     },
     {
       id: createId("rec"),
@@ -136,6 +138,7 @@ export function generateDemoData({ currency = "EUR", now = new Date(), seed = 7 
       note: "Abonnements",
       frequency: "monthly",
       startDate: dateInMonth(todayKey, 6),
+      lastGeneratedDate: todayDate,
     },
   ]
 

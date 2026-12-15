@@ -60,3 +60,34 @@ added as work progresses so the reasoning stays close to the code.
   jest-dom, user-event), jsdom and `@vitest/coverage-v8` for the test layer;
   Prettier for formatting; `lucide-react` as the single stroke-1.5 icon set.
   `@types/react` / `@types/react-dom` were removed (unused in a JS project).
+
+## Phase 2 — features
+
+- **Period state.** Selected view/month/range lives in the query string (`?view=&month=&from=&to=`) and the active section in the hash (`#/transactions`). No router dependency was added; `history.replaceState` keeps refreshes and shared URLs deterministic.
+- **Transfers.** Stored as two linked `transfer` entries with a shared `transferId`; they are excluded from income/expense summaries and included in account balances.
+- **Recurring generation.** Occurrences are generated from rules up to today on launch and whenever the month changes. Rules store `lastGeneratedDate`, and generated transactions carry `recurringId`; the generator is idempotent. Creating a recurring transaction from the form links the transaction to the new rule immediately to avoid a duplicate on the next launch. Demo rules set `lastGeneratedDate` to today so the demo never duplicates its own sample entries.
+- **Undo.** Single deletes use a 6-second undo toast; blocking confirmation is reserved for bulk delete, goal/category deletion and destructive settings actions.
+- **Import.** CSV import parses with header auto-detection, shows a mapping selector per column, a preview, error count and duplicate split before applying. JSON imports are validated, summarised and applied in merge or replace mode.
+- **Persistence flush.** In addition to the 250 ms debounce, state is flushed on `pagehide`, `beforeunload` and when the tab becomes hidden so recent changes (including onboarding completion) survive an immediate reload.
+- **Charts.** Recharts is only loaded behind lazy routes/components (`Reports` route and `Chart` in Overview) to keep the initial bundle small. Every chart has a table alternative or text summary.
+- **Reports route.** Reports is a lazy-loaded section rather than a second app; route-level code splitting keeps the initial bundle lean.
+
+## Phase 3 — design system
+
+- **Palette and tokens.** All colours, spacing, radii, motion and typography are CSS custom properties in `src/styles/tokens.css`. Light background `#F6F4EF`, ink `#1B1A17`, single accent forest green `#2F5D4E`; dark mode is warm charcoal (`#16150F` / `#1E1D18`) with a lighter accessible accent (`#79A892`). Category colours are the 12 low-saturation tones in `schema.js`.
+- **Typography.** Fraunces (display serif) and Hanken Grotesk (UI sans) are self-hosted through `@fontsource` latin subsets; money uses tabular numerals and de-emphasised decimals in the hero figure.
+- **Layout.** Desktop: 216 px left rail, main column, quiet right context column on Overview. Mobile (≤980 px): sticky top bar, full-width icon+label bottom tabs (horizontally scrollable to reach every section), floating add button and bottom-sheet modals.
+- **Styling structure.** `index.css` was removed in favour of `tokens.css`, `base.css`, `layout.css`, `components.css` and `pages.css`. Components use the same global token-based classes; no dead rules from the old blue theme remain.
+- **Iconography.** One Lucide icon set with `strokeWidth={1.5}`; no emoji in the UI. Brand mark is a custom SVG glyph and serif wordmark, with matching favicon/PWA icons.
+- **Micro-interactions.** Motion is limited to 150–320 ms ease-out transitions, respects `prefers-reduced-motion`, and avoids hover-lift cards.
+
+## Phase 4 — quality and tooling
+
+- **Dependencies added after Phase 1:** `eslint-plugin-jsx-a11y` (installed with `--legacy-peer-deps` because its peer range predates ESLint 10; it works correctly with the flat config), `@playwright/test` for two end-to-end smoke tests (configured to use the system Chrome when available), `@testing-library/dom` (peer required by Testing Library React), and `react-is` (required by Recharts in Vite 8). All are justified by linting/testing requirements; no runtime UI library was added.
+- **Test configuration.** Vitest uses its own `vitest.config.js` with automatic JSX runtime and a stub for `virtual:pwa-register/react`; Vite's build config keeps only the app/PWA plugins, avoiding a Vite 8 esbuild/oxc warning.
+- **Bundle split.** Lazy `Reports` and lazy `Chart` leave the initial JS around 100 kB gzipped while Recharts and the pie chart load on demand.
+- **CI/CD.** GitHub Actions runs install, lint, test and build on pushes/PRs; a second workflow publishes `dist/` to GitHub Pages (relative `base: "./"` makes it work under a project subpath).
+
+## Phase 5 — documentation
+
+- README rewritten with an English main section, a French section, screenshots placeholders, feature list, data model, privacy, backup/restore and shortcuts. `CHANGELOG.md` and this file record the work and judgment calls.

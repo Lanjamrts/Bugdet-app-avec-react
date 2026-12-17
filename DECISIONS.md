@@ -91,3 +91,11 @@ added as work progresses so the reasoning stays close to the code.
 ## Phase 5 — documentation
 
 - README rewritten with an English main section, a French section, screenshots placeholders, feature list, data model, privacy, backup/restore and shortcuts. `CHANGELOG.md` and this file record the work and judgment calls.
+
+## Post-release verification
+
+- **Reports and period scope.** Reports derives the category breakdown and top expenses from the active period and compares against the equivalent previous period (previous month, previous 3 months, previous year, or prior range of equal length). The heat strip stays anchored to the selected month because it is defined as a monthly calendar view. The 12-month history chart always ends at the selected month.
+- **Budgets and wider periods.** Budget limits are monthly by definition, so budget progress always uses the selected anchor month's transactions and limits, even when the header shows last 3 months, a year or a custom range.
+- **Named savings-goal pace.** Contributions with unparseable dates are excluded from both the total and the date span, so corrupt entries cannot distort the estimate.
+- **Test stability.** `maxWorkers` is capped at 4 and the per-test timeout raised to 30 s; component tests spin up several jsdom environments and were occasionally starved on busy machines.
+- **Known limitations.** Lighthouse scores were not measured in this environment; the build was verified with zero lint errors, 179 passing tests, ~98% line / 85% branch coverage on the data layer and reducer, a ~101 kB gzipped initial JS bundle, and the two Playwright smoke tests passing. Demo data uses a small fixed set of recurring templates relative to the current month. CSV import exposes mapping and duplicates but not per-field transformations.

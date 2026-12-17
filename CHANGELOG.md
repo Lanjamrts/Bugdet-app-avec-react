@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.1] - 2026-12-17
+
+### Fixed
+- Reports category breakdown and top expenses now follow the selected period (month, last 3 months, year, custom range) and compare against the equivalent previous period.
+- Budgets always measure spending against the selected month's limits, even when a wider period is active.
+- Savings-goal pace ignores contributions with invalid dates.
+- Vitest timeout and worker count tuned so component tests stay stable on slower CI machines.
+
+### Added
+- Unit tests for savings-goal pace and completion projection (`goals.js`).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

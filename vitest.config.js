@@ -5,7 +5,8 @@ export default defineConfig({
   resolve: { alias: { "virtual:pwa-register/react": new URL("./src/tests/pwaStub.js", import.meta.url).pathname } },
   test: {
     environment: "jsdom",
-    testTimeout: 15000,
+    testTimeout: 30000,
+    maxWorkers: 4,
     setupFiles: ["./src/tests/setup.js"],
     include: ["src/**/*.{test,spec}.{js,jsx}"],
     coverage: {

@@ -8,16 +8,18 @@ import { parseISODate, toISODate, addMonths, monthKey } from "./dates.js"
  */
 export function averageMonthlyContribution(goal) {
   if (!goal?.contributions?.length) return 0
-  const positive = goal.contributions.filter((entry) => entry.amount > 0)
-  if (!positive.length) return 0
-  const dates = positive.map((entry) => parseISODate(entry.date)).filter(Boolean).sort((a, b) => a - b)
-  if (!dates.length) return 0
+  const entries = goal.contributions
+    .filter((entry) => entry.amount > 0)
+    .map((entry) => ({ amount: entry.amount, date: parseISODate(entry.date) }))
+    .filter((entry) => entry.date)
+  if (!entries.length) return 0
+  const dates = entries.map((entry) => entry.date).sort((a, b) => a - b)
   const first = monthKey(dates[0])
   const last = monthKey(dates[dates.length - 1])
   const [fy, fm] = first.split("-").map(Number)
   const [ly, lm] = last.split("-").map(Number)
   const months = Math.max(1, (ly - fy) * 12 + (lm - fm) + 1)
-  const total = positive.reduce((sum, entry) => sum + entry.amount, 0)
+  const total = entries.reduce((sum, entry) => sum + entry.amount, 0)
   return Math.round(total / months)
 }
 

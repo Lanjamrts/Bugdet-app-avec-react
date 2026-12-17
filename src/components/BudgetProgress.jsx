@@ -2,9 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useBudgetStore } from "../store/budgetStore.jsx"
 import { usePeriod } from "../store/periodStore.jsx"
-import { usePeriodTransactions } from "../hooks/useScoped.js"
 import { useT } from "../store/I18nContext.jsx"
-import { byCategory, projectedMonthSpend } from "../lib/stats.js"
+import { byCategory, projectedMonthSpend, filterByPeriod } from "../lib/stats.js"
 import { shiftMonthKey, daysInMonthKey, todayLocal } from "../lib/dates.js"
 import { toMinor, fromMinor } from "../lib/money.js"
 import { money } from "../lib/i18n.js"
@@ -53,12 +52,14 @@ function LimitEditor({ value, currency, onSave, onCancel, label }) {
 export default function BudgetProgress() {
   const { data, actions } = useBudgetStore()
   const { state: periodState } = usePeriod()
-  const transactions = usePeriodTransactions()
   const t = useT()
   const currency = data.settings.currency
   const month = periodState.month
   const prevMonth = shiftMonthKey(month, -1) || month
-  const totals = useMemo(() => byCategory(transactions, "expense"), [transactions])
+  const totals = useMemo(
+    () => byCategory(filterByPeriod(data.transactions, { kind: "month", key: month }), "expense"),
+    [data.transactions, month]
+  )
   const [editing, setEditing] = useState(null)
 
   const bars = useMemo(() => data.categories

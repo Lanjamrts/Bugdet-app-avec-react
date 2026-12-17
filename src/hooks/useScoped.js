@@ -19,11 +19,16 @@ export function usePeriodStats() {
   return useMemo(() => {
     const totals = summarize(transactions)
     const today = todayLocal()
+    const totalDays = daysInMonthKey(state.month) || 30
+    const isCurrentMonth = period.kind === "month" && period.key === monthKey(today)
+    const daysElapsed = isCurrentMonth ? Math.max(1, Number(today.slice(8, 10))) : totalDays
     return {
       ...totals,
       savingsRate: savingsRate(totals),
       averageDaily: averageDailySpend(transactions, period, today),
-      projected: projectedMonthSpend(totals.expense, Math.max(1, Number(today.slice(8, 10))), daysInMonthKey(state.month) || 30),
+      projected: period.kind === "month"
+        ? projectedMonthSpend(totals.expense, daysElapsed, totalDays)
+        : totals.expense,
     }
   }, [transactions, period, state.month])
 }

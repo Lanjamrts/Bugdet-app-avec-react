@@ -306,10 +306,28 @@ export function netWorth(accounts, transactions, { includeArchived = false } = {
  * @returns {Array<{categoryId: string, amount: number, percent: number, previous: number, delta: number, deltaPercent: number}>}
  */
 export function categoryBreakdown(transactions, month, categories) {
-  const current = byCategory(filterByPeriod(transactions, { kind: "month", key: month }))
   const previousMonth = shiftMonthKey(month, -1)
-  const previous = previousMonth
-    ? byCategory(filterByPeriod(transactions, { kind: "month", key: previousMonth }))
+  return categoryBreakdownForPeriod(
+    transactions,
+    { kind: "month", key: month },
+    previousMonth ? { kind: "month", key: previousMonth } : null,
+    categories
+  )
+}
+
+/**
+ * Category breakdown for any period, compared with a previous period.
+ * Entries with no spend in the current period are omitted.
+ * @param {Transaction[]} transactions all transactions.
+ * @param {Period} currentPeriod
+ * @param {Period} previousPeriod
+ * @param {Array<{id: string}>} [categories]
+ * @returns {Array<{categoryId: string, amount: number, percent: number, previous: number, delta: number, deltaPercent: number}>}
+ */
+export function categoryBreakdownForPeriod(transactions, currentPeriod, previousPeriod, categories) {
+  const current = byCategory(filterByPeriod(transactions, currentPeriod))
+  const previous = previousPeriod
+    ? byCategory(filterByPeriod(transactions, previousPeriod))
     : {}
   const total = Object.values(current).reduce((sum, amount) => sum + amount, 0)
   const ids = new Set([...Object.keys(current), ...Object.keys(previous)])

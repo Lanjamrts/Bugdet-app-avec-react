@@ -9,10 +9,11 @@ import { usePeriod } from "../store/periodStore.jsx"
 import { useT } from "../store/I18nContext.jsx"
 import { money, number, monthLabel, date } from "../lib/i18n.js"
 import {
-  history, categoryBreakdown, dailyHeatmap, topExpenses, averageDailySpend,
+  history, categoryBreakdownForPeriod, dailyHeatmap, topExpenses, averageDailySpend,
   biggestCategoryChange,
 } from "../lib/stats.js"
-import { formatShortMonthLabel } from "../lib/dates.js"
+import { formatShortMonthLabel, shiftMonthKey, daysBetween, parseISODate, toISODate } from "../lib/dates.js"
+import { usePeriodTransactions } from "../hooks/useScoped.js"
 import { fromMinor } from "../lib/money.js"
 import { SegmentedControl } from "../ui/SegmentedControl.jsx"
 import { EmptyState } from "../ui/EmptyState.jsx"
@@ -23,19 +24,45 @@ function ChartTableToggle({ view, setView, t }) {
     value={view} onChange={setView} label={t("common.filter")} />
 }
 
+function previousPeriod(period) {
+  if (!period) return null
+  if (period.kind === "month") return { kind: "month", key: shiftMonthKey(period.key, -1) }
+  if (period.kind === "months") {
+    return { kind: "months", keys: period.keys.map((key) => shiftMonthKey(key, -period.keys.length)).filter(Boolean) }
+  }
+  if (period.kind === "year") return { kind: "year", year: period.year - 1 }
+  if (period.kind === "range") {
+    const span = daysBetween(period.start, period.end)
+    const startDate = parseISODate(period.start)
+    if (!startDate) return null
+    startDate.setDate(startDate.getDate() - 1)
+    const end = toISODate(startDate)
+    const previousStart = parseISODate(end)
+    if (!previousStart) return null
+    previousStart.setDate(previousStart.getDate() - span)
+    const start = toISODate(previousStart)
+    return start && end ? { kind: "range", start, end } : null
+  }
+  return null
+}
+
 export default function Reports() {
   const { data } = useBudgetStore()
-  const { state } = usePeriod()
+  const { state, period } = usePeriod()
+  const scoped = usePeriodTransactions()
   const t = useT()
   const currency = data.settings.currency
   const [historyView, setHistoryView] = useState("chart")
   const [breakdownView, setBreakdownView] = useState("table")
 
   const monthly = useMemo(() => history(data.transactions, { months: 12, endKey: state.month }), [data.transactions, state.month])
-  const breakdown = useMemo(() => categoryBreakdown(data.transactions, state.month, data.categories), [data.transactions, state.month, data.categories])
+  const breakdown = useMemo(
+    () => categoryBreakdownForPeriod(data.transactions, period, previousPeriod(period), data.categories),
+    [data.transactions, period, data.categories]
+  )
   const heat = useMemo(() => dailyHeatmap(data.transactions, state.month), [data.transactions, state.month])
-  const top = useMemo(() => topExpenses(data.transactions, 5).filter((tx) => tx.date.startsWith(state.month)), [data.transactions, state.month])
-  const average = useMemo(() => averageDailySpend(data.transactions, { kind: "month", key: state.month }), [data.transactions, state.month])
+  const top = useMemo(() => topExpenses(scoped, 5), [scoped])
+  const average = useMemo(() => averageDailySpend(data.transactions, period), [data.transactions, period])
   const biggest = biggestCategoryChange(breakdown)
   const hasData = data.transactions.length > 0
 

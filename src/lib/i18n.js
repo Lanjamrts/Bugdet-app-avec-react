@@ -52,6 +52,7 @@ const fr = {
   "nav.reports": "Rapports",
   "nav.settings": "Réglages",
   "nav.sections": "Sections",
+  "nav.more": "Plus",
 
   "common.save": "Enregistrer",
   "common.cancel": "Annuler",
@@ -112,11 +113,18 @@ const fr = {
 
   "period.previous": "Mois précédent",
   "period.next": "Mois suivant",
+  "period.previousYear": "Année précédente",
+  "period.nextYear": "Année suivante",
+  "period.view": "Période",
   "period.thisMonth": "Ce mois-ci",
+  "period.thisMonthShort": "Mois",
   "period.pickMonth": "Choisir un mois",
   "period.last3": "3 derniers mois",
+  "period.last3Short": "3 mois",
   "period.thisYear": "Cette année",
+  "period.thisYearShort": "Année",
   "period.custom": "Période personnalisée",
+  "period.customShort": "Perso.",
   "period.from": "Du",
   "period.to": "Au",
 
@@ -152,6 +160,7 @@ const fr = {
   "transaction.noTransactions": "Aucune transaction sur cette période.",
   "transaction.noTransactionsHint": "Ajoutez une transaction pour commencer.",
   "transaction.noResults": "Aucune transaction ne correspond à ces filtres.",
+  "transaction.noResultsHint": "Effacez ou modifiez les filtres pour retrouver vos transactions.",
   "transaction.clearFilters": "Effacer les filtres",
   "transaction.selected": { one: "{count} sélectionnée", other: "{count} sélectionnées" },
   "transaction.bulkDelete": "Supprimer la sélection",
@@ -214,10 +223,15 @@ const fr = {
   "budget.noLimit": "Sans limite",
   "budget.under": "Dans le budget",
   "budget.warning": "Proche de la limite",
+  "budget.reached": "Limite atteinte",
   "budget.over": "Dépassement de {amount}",
   "budget.copyLastMonth": "Copier le mois dernier",
   "budget.total": "Budget total",
   "budget.projected": "Projection : {amount}",
+  "budget.setTotal": "Définir un budget total",
+  "budget.editTotalLimit": "Modifier le budget total",
+  "budget.totalProgress": "Budget total : progression",
+  "budget.remaining": "Reste : {amount}",
   "budget.defaultHint": "Sans limite définie pour ce mois.",
   "budget.monthlyDefault": "Limite par défaut",
   "budget.limitZero": "Limite à zéro",
@@ -267,6 +281,9 @@ const fr = {
   "reports.breakdown": "Répartition par catégorie",
   "reports.top5": "5 plus grandes dépenses",
   "reports.dailySpend": "Dépenses quotidiennes",
+  "reports.heatLegend": "Intensité des dépenses",
+  "reports.less": "Moins",
+  "reports.more": "Plus",
   "reports.biggestChange": "Plus fort changement",
   "reports.history12": "12 derniers mois",
   "reports.empty": "Pas assez de données pour ce rapport.",
@@ -359,7 +376,8 @@ const fr = {
 
   "empty.title": "Rien à afficher",
   "empty.dashboard": "Votre vue d'ensemble apparaîtra ici dès la première transaction.",
-  "empty.chart": "Aucune dépense ce mois-ci.",
+  "empty.chart": "Aucune dépense sur cette période.",
+  "empty.chartHint": "Les dépenses de la période apparaîtront ici.",
   "empty.budget": "Définissez une limite pour suivre vos dépenses.",
   "empty.reports": "Quelques mois de données rendront ces graphiques utiles.",
 }
@@ -376,6 +394,7 @@ const en = {
   "nav.reports": "Reports",
   "nav.settings": "Settings",
   "nav.sections": "Sections",
+  "nav.more": "More",
 
   "common.save": "Save",
   "common.cancel": "Cancel",
@@ -436,11 +455,18 @@ const en = {
 
   "period.previous": "Previous month",
   "period.next": "Next month",
+  "period.previousYear": "Previous year",
+  "period.nextYear": "Next year",
+  "period.view": "Period",
   "period.thisMonth": "This month",
+  "period.thisMonthShort": "Month",
   "period.pickMonth": "Pick a month",
   "period.last3": "Last 3 months",
+  "period.last3Short": "3 months",
   "period.thisYear": "This year",
+  "period.thisYearShort": "Year",
   "period.custom": "Custom range",
+  "period.customShort": "Custom",
   "period.from": "From",
   "period.to": "To",
 
@@ -476,6 +502,7 @@ const en = {
   "transaction.noTransactions": "No transactions in this period.",
   "transaction.noTransactionsHint": "Add a transaction to get started.",
   "transaction.noResults": "No transactions match these filters.",
+  "transaction.noResultsHint": "Clear or adjust the filters to see your transactions.",
   "transaction.clearFilters": "Clear filters",
   "transaction.selected": { one: "{count} selected", other: "{count} selected" },
   "transaction.bulkDelete": "Delete selection",
@@ -538,10 +565,15 @@ const en = {
   "budget.noLimit": "No limit",
   "budget.under": "On track",
   "budget.warning": "Approaching limit",
+  "budget.reached": "Limit reached",
   "budget.over": "Over by {amount}",
   "budget.copyLastMonth": "Copy last month",
   "budget.total": "Total budget",
   "budget.projected": "Projected: {amount}",
+  "budget.setTotal": "Set a total budget",
+  "budget.editTotalLimit": "Edit total budget",
+  "budget.totalProgress": "Total budget progress",
+  "budget.remaining": "Remaining: {amount}",
   "budget.defaultHint": "No limit set for this month.",
   "budget.monthlyDefault": "Default limit",
   "budget.limitZero": "Zero limit",
@@ -591,6 +623,9 @@ const en = {
   "reports.breakdown": "Breakdown by category",
   "reports.top5": "5 largest expenses",
   "reports.dailySpend": "Daily spending",
+  "reports.heatLegend": "Spending intensity",
+  "reports.less": "Less",
+  "reports.more": "More",
   "reports.biggestChange": "Biggest change",
   "reports.history12": "Last 12 months",
   "reports.empty": "Not enough data for this report yet.",
@@ -683,7 +718,8 @@ const en = {
 
   "empty.title": "Nothing to show",
   "empty.dashboard": "Your overview will appear here after the first transaction.",
-  "empty.chart": "No expenses this month.",
+  "empty.chart": "No expenses in this period.",
+  "empty.chartHint": "This period's expenses will appear here.",
   "empty.budget": "Set a limit to start tracking your spending.",
   "empty.reports": "A few months of data will make these charts useful.",
 }
@@ -780,6 +816,24 @@ export function money(minor, currency, locale = getLocale()) {
  */
 export function moneyParts(minor, currency, locale = getLocale()) {
   return formatMoneyPartsValue(minor, currency, intlLocale(locale))
+}
+
+/**
+ * Compact currency formatting for chart axes and direct labels.
+ * Takes a major-unit value (unlike money(), which takes minor units).
+ * @param {number} value major units.
+ * @param {string} currency ISO currency code.
+ * @param {"fr"|"en"} [locale=getLocale()]
+ * @returns {string}
+ */
+export function compactCurrency(value, currency, locale = getLocale()) {
+  const safe = Number.isFinite(value) ? value : 0
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency,
+    notation: "compact",
+    maximumFractionDigits: 1,
+  }).format(safe)
 }
 
 /**

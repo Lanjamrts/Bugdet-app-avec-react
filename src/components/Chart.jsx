@@ -8,6 +8,7 @@ import { byCategory } from "../lib/stats.js"
 import { money } from "../lib/i18n.js"
 import { SegmentedControl } from "../ui/SegmentedControl.jsx"
 import { EmptyState } from "../ui/EmptyState.jsx"
+import { DonutPercentLabel } from "./DonutPercentLabel.jsx"
 
 export default function Chart() {
   const { data } = useBudgetStore()
@@ -24,7 +25,7 @@ export default function Chart() {
         key: categoryId,
         name: t(category.nameKey || category.name) || categoryId,
         value: amount,
-        color: category.color || "#7A7A72",
+        color: category.color || "#767A99",
       }
     })
     .sort((a, b) => b.value - a.value), [totals, data.categories, t])
@@ -33,7 +34,7 @@ export default function Chart() {
   const currency = data.settings.currency
 
   if (!entries.length) {
-    return <EmptyState title={t("empty.chart")} hint={t("empty.dashboard")} />
+    return <EmptyState title={t("empty.chart")} hint={t("empty.chartHint")} />
   }
 
   const views = [
@@ -52,8 +53,12 @@ export default function Chart() {
           <div className="donut__chart">
             <ResponsiveContainer width="100%" height={260}>
               <PieChart>
-                <Pie data={entries} cx="50%" cy="50%" innerRadius="58%" outerRadius="82%" paddingAngle={2} dataKey="value" stroke="none" isAnimationActive={false}>
-                  {entries.map((entry) => <Cell key={entry.key} fill={entry.color} />)}
+                <Pie
+                  data={entries} cx="50%" cy="50%" innerRadius="58%" outerRadius="82%"
+                  paddingAngle={1.5} dataKey="value" stroke="var(--surface)" strokeWidth={2}
+                  label={DonutPercentLabel} labelLine={false} isAnimationActive={false}
+                >
+                  {entries.map((entry) => <Cell key={entry.key} fill={entry.color} stroke="var(--surface)" strokeWidth={2} />)}
                 </Pie>
               </PieChart>
             </ResponsiveContainer>

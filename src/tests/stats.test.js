@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest"
 import {
   summarize,
+  budgetStatus,
   byCategory,
   byDay,
   dailyHeatmap,
@@ -111,6 +112,25 @@ describe("history", () => {
   })
 })
 
+describe("history twelve-month series", () => {
+  it("ends at the selected month and includes empty and current partial months", () => {
+    const sample = [
+      tx({ id: "h1", type: "income", amount: 350000, date: "2026-01-05" }),
+      tx({ id: "h2", type: "expense", amount: 120000, date: "2026-01-08" }),
+      tx({ id: "h3", type: "expense", amount: 45000, date: "2025-08-10" }),
+      tx({ id: "h4", type: "income", amount: 200000, date: "2026-02-01" }),
+    ]
+    const series = history(sample, { months: 12, endKey: "2026-01" })
+    expect(series).toHaveLength(12)
+    expect(series[0].key).toBe("2025-02")
+    expect(series[11].key).toBe("2026-01")
+    expect(series.find((row) => row.key === "2025-12")).toMatchObject({ income: 0, expense: 0, net: 0 })
+    expect(series.find((row) => row.key === "2025-08")).toMatchObject({ income: 0, expense: 45000, net: -45000 })
+    expect(series[11]).toMatchObject({ key: "2026-01", income: 350000, expense: 120000, net: 230000 })
+    expect(series.some((row) => row.key === "2026-02")).toBe(false)
+  })
+})
+
 describe("savingsRate", () => {
   it("is zero when no income", () => {
     expect(savingsRate({ income: 0, expense: 100, balance: -100 })).toBe(0)
@@ -147,6 +167,34 @@ describe("compare", () => {
     expect(c.income.percent).toBe(50)
     expect(c.expense.percent).toBe(100)
     expect(c.balance.percent).toBe(0)
+  })
+})
+
+describe("budgetStatus", () => {
+  it("reports no limit for null, undefined or zero limits", () => {
+    expect(budgetStatus(5000, null).state).toBe("no-limit")
+    expect(budgetStatus(5000, undefined).state).toBe("no-limit")
+    expect(budgetStatus(5000, 0).state).toBe("no-limit")
+  })
+
+  it("is on track below 80 percent", () => {
+    expect(budgetStatus(7999, 10000)).toMatchObject({ state: "under", remaining: 2001 })
+  })
+
+  it("is approaching from 80 percent up to below 100", () => {
+    expect(budgetStatus(8000, 10000)).toMatchObject({ state: "warning", remaining: 2000 })
+    expect(budgetStatus(9999, 10000)).toMatchObject({ state: "warning", remaining: 1 })
+  })
+
+  it("is exactly reached at 100 percent and has no overrun amount", () => {
+    const status = budgetStatus(10000, 10000)
+    expect(status).toMatchObject({ state: "reached", ratio: 1, remaining: 0 })
+    expect(status.over).toBeUndefined()
+  })
+
+  it("is over by the positive difference above 100 percent", () => {
+    expect(budgetStatus(10001, 10000)).toMatchObject({ state: "over", over: 1 })
+    expect(budgetStatus(12500, 10000)).toMatchObject({ state: "over", over: 2500 })
   })
 })
 

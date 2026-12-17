@@ -57,7 +57,8 @@ const TEXT_PAIRS = [
   ["income", "bg"], ["income", "surface"], ["income", "surface-2"], ["income", "surface-3"],
   ["expense", "bg"], ["expense", "surface"], ["expense", "surface-2"], ["expense", "surface-3"],
   ["warning", "bg"], ["warning", "surface"], ["warning", "surface-2"], ["warning", "surface-3"],
-  ["income", "income-soft"], ["expense", "expense-soft"], ["warning", "warning-soft"],
+  ["reached", "bg"], ["reached", "surface"], ["reached", "surface-2"], ["reached", "surface-3"],
+  ["income", "income-soft"], ["expense", "expense-soft"], ["warning", "warning-soft"], ["reached", "reached-soft"],
   ["accent", "accent-soft"], ["accent-contrast", "accent"],
   ["toast-text", "toast-bg"], ["toast-action", "toast-bg"],
 ]

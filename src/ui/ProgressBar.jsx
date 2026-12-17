@@ -1,5 +1,5 @@
 /** Progress bar with an accessible role and a textual state label. */
-/** @param {{value: number, max: number, state?: "under"|"warning"|"over"|"neutral", label?: string}} props */
+/** @param {{value: number, max: number, state?: "under"|"warning"|"reached"|"over"|"neutral"|"no-limit", label?: string}} props */
 export function ProgressBar({ value, max, state = "under", label }) {
   const percent = max > 0 ? Math.min(Math.round((value / max) * 100), 100) : 0
   return (

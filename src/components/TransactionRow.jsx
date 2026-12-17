@@ -20,7 +20,7 @@ export default function TransactionRow({ transaction, selected, onToggle, onEdit
         <input type="checkbox" checked={selected} onChange={onToggle}
           aria-label={`${t("common.select")} ${transaction.note || category.name}`} />
       </label>
-      <span className="tx-row__icon" style={{ background: `${category.color || "#7A7A72"}1f`, color: category.color }}>
+      <span className="tx-row__icon" style={{ background: `${category.color || "#767A99"}1f`, color: category.color }}>
         <IconButton name={category.icon || "package"} label={t(category.nameKey || category.name) || category.name} size={16} />
       </span>
       <span className="tx-row__info">

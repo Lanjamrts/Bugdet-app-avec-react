@@ -19,8 +19,8 @@ export const LEGACY_KEYS = {
  * @type {string[]}
  */
 export const CATEGORY_PALETTE = [
-  "#7A6F5F", "#8C5A45", "#B08A4F", "#6E7F5C", "#4F7A6A", "#4A6C7A",
-  "#5B6B8C", "#7C6484", "#9A6B6B", "#6B7A6E", "#A1845E", "#7A7A72",
+  "#B3666E", "#987650", "#847C5D", "#46895E", "#43877E", "#528391",
+  "#5580AA", "#936BB6", "#937389", "#6F8345", "#9A7369", "#767A99",
 ]
 
 /**

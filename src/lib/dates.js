@@ -227,6 +227,26 @@ export function daysInMonthKey(key) {
 }
 
 /**
+ * Month calendar slots (leading nulls for alignment, then ISO dates).
+ * The first slot is the column for `firstDayOfWeek` (0=Sunday…6=Saturday).
+ * @param {string} month `YYYY-MM`
+ * @param {number} [firstDayOfWeek=1]
+ * @returns {(string|null)[]}
+ */
+export function monthCalendarDays(month, firstDayOfWeek = 1) {
+  const parsed = parseMonthKey(month)
+  if (!parsed || !Number.isInteger(firstDayOfWeek) || firstDayOfWeek < 0 || firstDayOfWeek > 6) return []
+  const first = new Date(parsed.year, parsed.month - 1, 1).getDay()
+  const leading = (first - firstDayOfWeek + 7) % 7
+  const total = daysInMonth(parsed.year, parsed.month)
+  return Array.from({ length: leading + total }, (_, index) => {
+    if (index < leading) return null
+    const day = index - leading + 1
+    return `${month}-${pad2(day)}`
+  })
+}
+
+/**
  * Human label for a month key, e.g. "mai 2026".
  * @param {MonthKey} key
  * @param {string} [locale="fr-FR"]

@@ -69,7 +69,7 @@ export function generateDemoData({ currency = "EUR", now = new Date(), seed = 7 
     if (lastDay >= 3) push("expense", "housing", "Loyer", dateInMonth(key, 3), 980)
     if (lastDay >= 5) push("expense", "bills", "Électricité & internet", dateInMonth(key, 5), 82 + random() * 28)
     if (lastDay >= 6) push("expense", "subscriptions", "Abonnements", dateInMonth(key, 6), 34.9)
-    if (lastDay >= 8) push("expense", "transport", "Carburant", dateInMonth(key, 8), 42 + random() * 26)
+    if (lastDay >= 8) push("expense", "transport", "Carburant", dateInMonth(key, 8), 54.2)
     if (lastDay >= 10) push("expense", "groceries", "Courses", dateInMonth(key, 10), 58 + random() * 46)
     if (lastDay >= 14) push("expense", "leisure", "Sortie", dateInMonth(key, 14), 24 + random() * 40)
     if (lastDay >= 17) push("expense", "groceries", "Courses", dateInMonth(key, 17), 44 + random() * 38)
@@ -88,11 +88,11 @@ export function generateDemoData({ currency = "EUR", now = new Date(), seed = 7 
 
   const budgets = {
     defaults: {
-      housing: amount(980),
+      housing: amount(1000),
       groceries: amount(320),
-      transport: amount(120),
+      transport: amount(50),
       bills: amount(130),
-      subscriptions: amount(40),
+      subscriptions: amount(34.9),
       leisure: amount(120),
       shopping: amount(150),
       health: amount(60),

@@ -76,10 +76,12 @@ export default function Overview({ openForm }) {
             ))}
           </ul>
         </section>
-        <section className="aside-block aside-block--action">
-          <p className="aside-block__empty">{t("empty.dashboard")}</p>
-          <button type="button" className="button button--primary button--sm" onClick={openForm}>{t("transaction.add")}</button>
-        </section>
+        {data.transactions.length === 0 && (
+          <section className="aside-block aside-block--action">
+            <p className="aside-block__empty">{t("empty.dashboard")}</p>
+            <button type="button" className="button button--primary button--sm" onClick={openForm}>{t("transaction.add")}</button>
+          </section>
+        )}
       </aside>
     </div>
   )

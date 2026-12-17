@@ -167,7 +167,12 @@ export default function Transactions({ openForm, searchRef }) {
       )}
 
       {filtered.length === 0 ? (
-        <EmptyState title={t("transaction.noResults")} hint={t("transaction.noTransactionsHint")} actionLabel={t("common.reset")} onAction={clearFilters} />
+        <EmptyState
+          title={t(transactions.length === 0 ? "transaction.noTransactions" : "transaction.noResults")}
+          hint={t(transactions.length === 0 ? "transaction.noTransactionsHint" : "transaction.noResultsHint")}
+          actionLabel={t(transactions.length === 0 ? "transaction.add" : "common.reset")}
+          onAction={transactions.length === 0 ? openForm : clearFilters}
+        />
       ) : (
         <>
           <p className="transactions-page__count">{t("transaction.showing", { shown: shown.length, total: filtered.length })}</p>

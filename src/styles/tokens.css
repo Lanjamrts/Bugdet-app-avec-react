@@ -25,6 +25,8 @@
   --expense-soft: #f2e2dc;
   --warning: #7d5818;
   --warning-soft: #f1e8d4;
+  --reached: #3f5f7a;
+  --reached-soft: #e3e9ee;
   --danger: #9c4a37;
   --toast-bg: var(--ink);
   --toast-text: var(--bg);
@@ -83,6 +85,8 @@
   --expense-soft: #35241e;
   --warning: #d3a75f;
   --warning-soft: #332a1b;
+  --reached: #9bb8cd;
+  --reached-soft: #1f2c36;
   --danger: #d18b74;
   --toast-action: #2f5d4e;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);

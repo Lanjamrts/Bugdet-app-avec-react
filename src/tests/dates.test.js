@@ -12,6 +12,7 @@ import {
   isLeapYear,
   daysInMonth,
   daysInMonthKey,
+  monthCalendarDays,
   formatMonthLabel,
   formatDate,
   isToday,
@@ -126,5 +127,23 @@ describe("startOfWeek / daysBetween", () => {
   })
   it("counts days between", () => {
     expect(daysBetween("2026-05-01", "2026-05-03")).toBe(2)
+  })
+})
+
+describe("monthCalendarDays", () => {
+  it("aligns the first day of the month to the configured week start", () => {
+    const mondayFirst = monthCalendarDays("2026-05", 1)
+    expect(mondayFirst).toHaveLength(35)
+    expect(mondayFirst.slice(0, 5)).toEqual([null, null, null, null, "2026-05-01"])
+    expect(mondayFirst[34]).toBe("2026-05-31")
+
+    const sundayFirst = monthCalendarDays("2026-05", 0)
+    expect(sundayFirst).toHaveLength(36)
+    expect(sundayFirst.slice(0, 6)).toEqual([null, null, null, null, null, "2026-05-01"])
+  })
+
+  it("returns an empty grid for malformed months or week starts", () => {
+    expect(monthCalendarDays("2026-13", 1)).toEqual([])
+    expect(monthCalendarDays("2026-05", 9)).toEqual([])
   })
 })

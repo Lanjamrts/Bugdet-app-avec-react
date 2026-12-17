@@ -10,6 +10,7 @@ import {
   monthLabel,
   getCurrencyOptions,
   intlLocale,
+  compactCurrency,
 } from "../lib/i18n.js"
 
 afterEach(() => setLocale("fr"))
@@ -55,6 +56,16 @@ describe("t", () => {
   })
   it("falls back to the key when missing", () => {
     expect(t("missing.key")).toBe("missing.key")
+  })
+})
+
+describe("compactCurrency", () => {
+  it("formats compact major-unit values in the active locale", () => {
+    setLocale("fr")
+    expect(compactCurrency(1200, "EUR")).toMatch(/1,2/)
+    setLocale("en")
+    expect(compactCurrency(1200, "EUR")).toMatch(/1\.2/)
+    expect(compactCurrency(Number.NaN, "EUR")).toMatch(/0/)
   })
 })
 

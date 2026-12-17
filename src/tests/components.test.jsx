@@ -167,6 +167,49 @@ describe("onboarding and theme", () => {
   })
 })
 
+describe("mobile navigation", () => {
+  it("keeps five primary tabs and moves secondary sections into a More sheet", async () => {
+    seed({})
+    const user = userEvent.setup()
+    render(<App />)
+    const tabs = document.querySelector(".mobile-tabs")
+    const buttons = within(tabs).getAllByRole("button")
+    expect(buttons).toHaveLength(5)
+    expect(buttons.map((button) => button.textContent)).toEqual(["Vue d'ensemble", "Transactions", "Budgets", "Rapports", "Plus"])
+    expect(within(tabs).queryByText("Objectifs")).not.toBeInTheDocument()
+
+    await user.click(within(tabs).getByRole("button", { name: "Plus" }))
+    const sheet = screen.getByRole("dialog", { name: "Plus" })
+    for (const label of ["Objectifs", "Comptes", "Catégories", "Transactions récurrentes", "Réglages"]) {
+      expect(within(sheet).getByRole("button", { name: label })).toBeInTheDocument()
+    }
+    await user.click(within(sheet).getByRole("button", { name: "Objectifs" }))
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Plus" })).not.toBeInTheDocument())
+    expect(window.location.hash).toBe("#/goals")
+    expect(within(tabs).getByRole("button", { name: "Plus" })).toHaveClass("is-active")
+  })
+})
+
+describe("empty states", () => {
+  it("shows the overview empty prompt only when there are no transactions", () => {
+    seed({})
+    const first = render(<App />)
+    expect(screen.getByText("Votre vue d'ensemble apparaîtra ici dès la première transaction.")).toBeInTheDocument()
+    first.unmount()
+
+    seed({ transactions: [sampleTx()] })
+    render(<App />)
+    expect(screen.queryByText("Votre vue d'ensemble apparaîtra ici dès la première transaction.")).not.toBeInTheDocument()
+  })
+
+  it("uses accurate empty copy for the chart when only income exists", async () => {
+    seed({ transactions: [sampleTx({ type: "income", categoryId: "salary", amount: 10000 })] })
+    render(<App />)
+    expect(await screen.findByText("Aucune dépense sur cette période.")).toBeInTheDocument()
+    expect(screen.getByText("Les dépenses de la période apparaîtront ici.")).toBeInTheDocument()
+  })
+})
+
 describe("transaction form", () => {
   it("validates and creates a transaction", async () => {
     seed()
@@ -227,6 +270,110 @@ describe("transactions list: delete with undo and search", () => {
 })
 
 describe("budget editing", () => {
+  it("shows distinct states, never reports an overrun of zero at exactly 100 percent", () => {
+    const state = createDefaultState()
+    state.settings.onboardingDone = true
+    state.transactions = [
+      sampleTx({ id: "a", amount: 5000, categoryId: "groceries" }),
+      sampleTx({ id: "b", amount: 10000, categoryId: "transport" }),
+      sampleTx({ id: "c", amount: 12000, categoryId: "leisure" }),
+      sampleTx({ id: "d", amount: 9799, categoryId: "bills" }),
+      sampleTx({ id: "e", amount: 7000, categoryId: "shopping" }),
+    ]
+    state.budgets.defaults = {
+      groceries: 10000,
+      transport: 10000,
+      leisure: 10000,
+      bills: 10000,
+      shopping: 10000,
+      housing: 10000,
+    }
+    localStorage.setItem(STORAGE_KEY, serializeState(state))
+    window.history.replaceState(null, "", "/?view=month&month=" + monthKey(today))
+    render(
+      <BudgetProvider>
+        <PeriodProvider>
+          <ToastProvider>
+            <BudgetProgress />
+          </ToastProvider>
+        </PeriodProvider>
+      </BudgetProvider>
+    )
+    const row = (name) => screen.getByText(name).closest("li")
+    expect(within(row("Alimentation")).getByText("Dans le budget")).toBeInTheDocument()
+    expect(within(row("Factures")).getByText("Proche de la limite")).toBeInTheDocument()
+    expect(within(row("Transport")).getByText("Limite atteinte")).toBeInTheDocument()
+    expect(within(row("Loisirs")).getByText(/Dépassement de/)).toBeInTheDocument()
+    expect(within(row("Loisirs")).queryByText(/Dépassement de 0/)).not.toBeInTheDocument()
+    expect(within(row("Santé")).getByText("Sans limite", { selector: ".budget-row__state" })).toBeInTheDocument()
+  })
+
+  it("shows total spent and a clear set-total-budget action when no total limit exists", async () => {
+    const state = createDefaultState()
+    state.settings.onboardingDone = true
+    state.transactions = [sampleTx({ amount: 5000 })]
+    state.budgets.total = { default: null, byMonth: {} }
+    localStorage.setItem(STORAGE_KEY, serializeState(state))
+    window.history.replaceState(null, "", "/?view=month&month=" + monthKey(today))
+    const user = userEvent.setup()
+    render(
+      <BudgetProvider>
+        <PeriodProvider>
+          <ToastProvider>
+            <BudgetProgress />
+          </ToastProvider>
+        </PeriodProvider>
+      </BudgetProvider>
+    )
+    let total = document.querySelector(".budget-total")
+    expect(within(total).getByText(/50,00/)).toBeInTheDocument()
+    expect(within(total).queryByText(/Sans limite/)).not.toBeInTheDocument()
+    await user.click(within(total).getByRole("button", { name: "Définir un budget total" }))
+    const input = within(total).getByRole("textbox", { name: "Budget total" })
+    await user.type(input, "200{Enter}")
+    await waitFor(() => expect(within(document.querySelector(".budget-total")).getByText(/Reste : .*150,00/)).toBeInTheDocument())
+    total = document.querySelector(".budget-total")
+    expect(within(total).getByRole("progressbar", { name: "Budget total : progression" })).toBeInTheDocument()
+    expect(within(total).getByRole("button", { name: "Modifier le budget total" })).toBeInTheDocument()
+  })
+
+  it("shows remaining and exact reached states for a total budget", () => {
+    const state = createDefaultState()
+    state.settings.onboardingDone = true
+    state.transactions = [sampleTx({ amount: 10000 })]
+    state.budgets.total = { default: 10000, byMonth: {} }
+    localStorage.setItem(STORAGE_KEY, serializeState(state))
+    window.history.replaceState(null, "", "/?view=month&month=" + monthKey(today))
+    const view = render(
+      <BudgetProvider>
+        <PeriodProvider>
+          <ToastProvider>
+            <BudgetProgress />
+          </ToastProvider>
+        </PeriodProvider>
+      </BudgetProvider>
+    )
+    let total = document.querySelector(".budget-total")
+    expect(within(total).getByText("Limite atteinte")).toBeInTheDocument()
+    expect(within(total).queryByText(/Dépassement/)).not.toBeInTheDocument()
+    expect(within(total).getByRole("button", { name: "Modifier le budget total" })).toBeInTheDocument()
+    view.unmount()
+
+    state.transactions = [sampleTx({ amount: 12000 })]
+    localStorage.setItem(STORAGE_KEY, serializeState(state))
+    render(
+      <BudgetProvider>
+        <PeriodProvider>
+          <ToastProvider>
+            <BudgetProgress />
+          </ToastProvider>
+        </PeriodProvider>
+      </BudgetProvider>
+    )
+    total = document.querySelector(".budget-total")
+    expect(within(total).getByText(/Dépassement de .*20,00/)).toBeInTheDocument()
+  })
+
   it("edits a category limit inline", async () => {
     const state = createDefaultState()
     state.settings.onboardingDone = true

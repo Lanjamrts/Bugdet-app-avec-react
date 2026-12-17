@@ -5,6 +5,7 @@ import { afterEach } from "vitest"
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   document.documentElement.removeAttribute("data-theme")
   document.documentElement.style.colorScheme = ""
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#F6F4EF")

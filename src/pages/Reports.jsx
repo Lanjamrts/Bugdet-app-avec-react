@@ -1,13 +1,13 @@
 /** Reports: 12-month history, category breakdown, daily heat strip and highlights. */
 import { useMemo, useState } from "react"
 import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, XAxis, YAxis, CartesianGrid,
-  Tooltip, ResponsiveContainer, Cell,
+  ComposedChart, Bar, Line, PieChart, Pie, XAxis, YAxis, CartesianGrid,
+  Tooltip, ResponsiveContainer, Cell, ReferenceLine, LabelList,
 } from "recharts"
 import { useBudgetStore } from "../store/budgetStore.jsx"
 import { usePeriod } from "../store/periodStore.jsx"
 import { useT } from "../store/I18nContext.jsx"
-import { money, number, monthLabel, date } from "../lib/i18n.js"
+import { money, number, monthLabel, date, compactCurrency } from "../lib/i18n.js"
 import {
   history, categoryBreakdownForPeriod, dailyHeatmap, topExpenses, averageDailySpend,
   biggestCategoryChange,
@@ -17,6 +17,8 @@ import { usePeriodTransactions } from "../hooks/useScoped.js"
 import { fromMinor } from "../lib/money.js"
 import { SegmentedControl } from "../ui/SegmentedControl.jsx"
 import { EmptyState } from "../ui/EmptyState.jsx"
+import { SpendCalendar } from "../components/SpendCalendar.jsx"
+import { DonutPercentLabel } from "../components/DonutPercentLabel.jsx"
 
 function ChartTableToggle({ view, setView, t }) {
   return <SegmentedControl
@@ -44,6 +46,28 @@ function previousPeriod(period) {
     return start && end ? { kind: "range", start, end } : null
   }
   return null
+}
+
+function HistoryTooltip({ active, payload, label, currency, t }) {
+  if (!active || !payload?.length) return null
+  const row = payload[0].payload
+  return (
+    <div className="chart-tooltip">
+      <strong className="chart-tooltip__label">{label}</strong>
+      <div className="chart-tooltip__row"><span>{t("summary.income")}</span><span className="numeric">{money(row.income, currency)}</span></div>
+      <div className="chart-tooltip__row"><span>{t("summary.expense")}</span><span className="numeric">{money(row.expense, currency)}</span></div>
+      <div className="chart-tooltip__row"><span>{t("reports.netSavings")}</span><span className="numeric">{money(row.net, currency)}</span></div>
+    </div>
+  )
+}
+
+function EndNetLabel({ x, y, value, index, lastIndex, currency }) {
+  if (index !== lastIndex || !Number.isFinite(value)) return null
+  return (
+    <text x={x + 6} y={y + 4} className="chart-end-label" textAnchor="start">
+      {compactCurrency(value, currency)}
+    </text>
+  )
 }
 
 export default function Reports() {
@@ -82,8 +106,6 @@ export default function Reports() {
     netMajor: fromMinor(row.net, currency),
   }))
 
-  const maxHeat = Math.max(1, ...heat.map((day) => day.amount))
-
   return (
     <div className="reports page-stack">
       <h1 className="page-title">{t("reports.title")}</h1>
@@ -94,24 +116,31 @@ export default function Reports() {
         </div>
         {historyView === "chart" ? (
           <div className="report-chart">
-            <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={historyRows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
+            <ResponsiveContainer width="100%" height={300}>
+              <ComposedChart data={historyRows} margin={{ top: 16, right: 56, bottom: 0, left: 0 }} barGap={2}>
                 <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} />
-                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12, color: "var(--ink)" }} formatter={(value, name) => [money(Math.round(value * 100), currency), name]} />
+                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={10} interval="preserveStartEnd" />
+                <YAxis
+                  tickLine={false}
+                  axisLine={false}
+                  fontSize={10}
+                  width={52}
+                  domain={[(dataMin) => Math.min(0, dataMin), (dataMax) => Math.max(0, dataMax)]}
+                  tickFormatter={(value) => compactCurrency(value, currency)}
+                />
+                <ReferenceLine y={0} stroke="var(--border-strong)" />
+                <Tooltip content={<HistoryTooltip currency={currency} t={t} />} cursor={{ fill: "var(--surface-2)" }} />
                 <Bar dataKey="incomeMajor" name={t("summary.income")} fill="var(--income)" radius={[3, 3, 0, 0]} />
                 <Bar dataKey="expenseMajor" name={t("summary.expense")} fill="var(--expense)" radius={[3, 3, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
-            <ResponsiveContainer width="100%" height={140}>
-              <LineChart data={historyRows} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid vertical={false} stroke="var(--border)" />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={11} />
-                <YAxis tickLine={false} axisLine={false} fontSize={11} width={44} />
-                <Tooltip contentStyle={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 12, color: "var(--ink)" }} formatter={(value) => money(Math.round(value * 100), currency)} />
-                <Line type="monotone" dataKey="netMajor" name={t("reports.netSavings")} stroke="var(--accent)" strokeWidth={2} dot={false} />
-              </LineChart>
+                <Line type="monotone" dataKey="netMajor" name={t("reports.netSavings")} stroke="var(--accent)" strokeWidth={2} dot={false}>
+                  <LabelList
+                    dataKey="netMajor"
+                    content={(props) => (
+                      <EndNetLabel {...props} lastIndex={historyRows.length - 1} currency={currency} />
+                    )}
+                  />
+                </Line>
+              </ComposedChart>
             </ResponsiveContainer>
           </div>
         ) : (
@@ -156,8 +185,18 @@ export default function Reports() {
             <div className="breakdown-visual__donut">
               <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
-                  <Pie data={breakdown} dataKey="amount" nameKey="categoryId" cx="50%" cy="50%" innerRadius="55%" outerRadius="80%" paddingAngle={2} stroke="none" isAnimationActive={false}>
-                    {breakdown.map((row) => <Cell key={row.categoryId} fill={data.categories.find((c) => c.id === row.categoryId)?.color || "#7A7A72"} />)}
+                  <Pie
+                    data={breakdown} dataKey="amount" nameKey="categoryId" cx="50%" cy="50%"
+                    innerRadius="55%" outerRadius="80%" paddingAngle={1.5}
+                    stroke="var(--surface)" strokeWidth={2} label={DonutPercentLabel} labelLine={false} isAnimationActive={false}
+                  >
+                    {breakdown.map((row) => (
+                      <Cell
+                        key={row.categoryId}
+                        fill={data.categories.find((c) => c.id === row.categoryId)?.color || "#767A99"}
+                        stroke="var(--surface)" strokeWidth={2}
+                      />
+                    ))}
                   </Pie>
                 </PieChart>
               </ResponsiveContainer>
@@ -175,21 +214,23 @@ export default function Reports() {
         )}
       </section>
 
-      <section className="panel">
-        <h2 className="panel__title">{t("reports.dailySpend")}</h2>
-        <div className="heat-strip" role="img" aria-label={`${t("reports.dailySpend")} ${state.month}`}>
-          {heat.map((day) => (
-            <span key={day.date} className="heat-strip__cell" title={`${date(day.date)}: ${money(day.amount, currency)}`}
-              style={{ opacity: 0.18 + (day.amount / maxHeat) * 0.82 }} />
-          ))}
+      <section className="panel report-heatmap">
+        <h2 className="panel__title">{t("reports.dailySpend")} · {monthLabel(state.month)}</h2>
+        <SpendCalendar
+          month={state.month}
+          days={heat}
+          currency={currency}
+          firstDayOfWeek={data.settings.firstDayOfWeek}
+        />
+        <div className="table-scroll">
+          <table className="data-table data-table--compact">
+            <caption className="sr-only">{t("reports.dailySpend")} — {monthLabel(state.month)}</caption>
+            <thead><tr><th>{t("common.date")}</th><th className="numeric">{t("common.amount")}</th></tr></thead>
+            <tbody>{heat.map((day) => (
+              <tr key={day.date}><td>{date(day.date)}</td><td className="numeric">{money(day.amount, currency)}</td></tr>
+            ))}</tbody>
+          </table>
         </div>
-        <table className="data-table data-table--compact">
-          <caption className="sr-only">{t("a11y.tableAlternative")}</caption>
-          <thead><tr><th>{t("common.date")}</th><th className="numeric">{t("common.amount")}</th></tr></thead>
-          <tbody>{heat.filter((day) => day.amount > 0).map((day) => (
-            <tr key={day.date}><td>{date(day.date)}</td><td className="numeric">{money(day.amount, currency)}</td></tr>
-          ))}</tbody>
-        </table>
       </section>
 
       <section className="report-highlights">

@@ -7,6 +7,7 @@ import { useT } from "./store/I18nContext.jsx"
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.js"
 import ErrorBoundary from "./components/ErrorBoundary.jsx"
 import { UpdatePrompt } from "./components/UpdatePrompt.jsx"
+import { MobileNav } from "./components/MobileNav.jsx"
 import PeriodSwitcher from "./components/PeriodSwitcher.jsx"
 import Onboarding from "./components/Onboarding.jsx"
 import TransactionForm from "./components/TransactionForm.jsx"
@@ -25,21 +26,11 @@ import { Icon } from "./ui/Icon.jsx"
 import { Skeleton } from "./ui/Skeleton.jsx"
 import { ToastProvider } from "./ui/Toast.jsx"
 import { ThemeControl } from "./components/ThemeControl.jsx"
+import { LanguageControl } from "./components/LanguageControl.jsx"
 import { useAppliedTheme } from "./hooks/useTheme.js"
+import { NAV } from "./lib/navigation.js"
 
 const Reports = lazy(() => import("./pages/Reports.jsx"))
-
-const NAV = [
-  { key: "overview", icon: "dashboard", label: "nav.overview" },
-  { key: "transactions", icon: "creditCard", label: "nav.transactions" },
-  { key: "budgets", icon: "target", label: "nav.budgets" },
-  { key: "goals", icon: "sparkles", label: "nav.goals" },
-  { key: "accounts", icon: "wallet", label: "nav.accounts" },
-  { key: "categories", icon: "package", label: "nav.categories" },
-  { key: "recurring", icon: "repeat", label: "recurring.title" },
-  { key: "reports", icon: "calculator", label: "nav.reports" },
-  { key: "settings", icon: "settings", label: "nav.settings" },
-]
 
 function Shell() {
   const { data, actions, state } = useBudgetStore()
@@ -87,9 +78,13 @@ function Shell() {
           <span className="brand-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18 10 6l4 9 3-5 3 8" /></svg></span>
           <span className="brand-wordmark">{t("app.name")}</span>
         </div>
-        <PeriodSwitcher />
+        <div className="topbar__period"><PeriodSwitcher /></div>
         <div className="topbar__actions">
           <IconButton name="keyboard" label={t("shortcuts.title")} onClick={() => setShowHelp(true)} size={17} />
+          <LanguageControl
+            value={data.settings.locale}
+            onChange={(locale) => actions.updateSettings({ locale })}
+          />
           <ThemeControl
             compact
             value={data.settings.theme}
@@ -98,32 +93,30 @@ function Shell() {
         </div>
       </header>
 
-      <nav className="rail" aria-label={t("nav.sections")}>
-        <ul>
-          {NAV.map((item) => (
-            <li key={item.key}>
-              <button type="button" className={`rail__item ${section === item.key ? "is-active" : ""}`}
-                aria-current={section === item.key ? "page" : undefined}
-                onClick={() => navigate(item.key)}>
-                <Icon name={item.icon} size={17} />
-                <span>{t(item.label)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      <div className="rail">
+        <div className="rail__brand">
+          <span className="brand-glyph" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18 10 6l4 9 3-5 3 8" /></svg></span>
+          <span className="brand-wordmark">{t("app.name")}</span>
+        </div>
+        <nav className="rail__nav" aria-label={t("nav.sections")}>
+          <ul>
+            {NAV.map((item) => (
+              <li key={item.key}>
+                <button type="button" className={`rail__item ${section === item.key ? "is-active" : ""}`}
+                  aria-current={section === item.key ? "page" : undefined}
+                  onClick={() => navigate(item.key)}>
+                  <Icon name={item.icon} size={17} />
+                  <span>{t(item.label)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
 
       <main id="main" className="main-content">{renderPage()}</main>
 
-      <nav className="mobile-tabs" aria-label={t("nav.sections")}>
-        {NAV.map((item) => (
-          <button type="button" key={item.key} className={section === item.key ? "is-active" : ""}
-            onClick={() => navigate(item.key)} aria-label={t(item.label)} aria-current={section === item.key ? "page" : undefined}>
-            <Icon name={item.icon} size={18} />
-            <span>{t(item.label)}</span>
-          </button>
-        ))}
-      </nav>
+      <MobileNav section={section} onNavigate={navigate} />
       <button type="button" className="fab" onClick={openForm} aria-label={t("a11y.fab")}><Icon name="plus" size={22} /></button>
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={t("transaction.add")}>

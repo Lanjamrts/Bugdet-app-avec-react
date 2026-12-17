@@ -215,6 +215,26 @@ export function averageDailySpend(transactions, period, today = todayLocal()) {
   return Math.round(total / Math.max(1, days))
 }
 
+
+/**
+ * Budget state for a category or total. Exactly 100% is "reached" (not
+ * "over"); only strictly higher spend reports an overrun amount.
+ * A null/zero limit means no limit (see README).
+ * @param {number} spent minor units.
+ * @param {number|null|undefined} limit minor units.
+ * @returns {{state: "no-limit"|"under"|"warning"|"reached"|"over", ratio: number|null, remaining?: number, over?: number}}
+ */
+export function budgetStatus(spent, limit) {
+  if (limit === null || limit === undefined || limit <= 0) {
+    return { state: "no-limit", ratio: null }
+  }
+  const ratio = spent / limit
+  if (spent > limit) return { state: "over", ratio, over: spent - limit }
+  if (spent === limit) return { state: "reached", ratio: 1, remaining: 0 }
+  if (ratio >= 0.8) return { state: "warning", ratio, remaining: limit - spent }
+  return { state: "under", ratio, remaining: limit - spent }
+}
+
 /**
  * Highest-spending categories, descending.
  * @param {Record<string, number>} categoryTotals

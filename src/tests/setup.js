@@ -6,6 +6,8 @@ afterEach(() => {
   cleanup()
   localStorage.clear()
   document.documentElement.removeAttribute("data-theme")
+  document.documentElement.style.colorScheme = ""
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#F6F4EF")
   if (typeof globalThis.matchMedia !== "function") {
     globalThis.matchMedia = () => ({
       matches: false,

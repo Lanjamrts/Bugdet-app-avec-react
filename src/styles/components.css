@@ -86,6 +86,32 @@ textarea.field__input { min-height: 72px; resize: vertical; }
 .segmented__item.is-active { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: var(--shadow-sm); }
 .segmented__item[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; }
 
+/* Theme control */
+.theme-control {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 3px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  max-width: 100%;
+}
+.theme-control__option {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-height: 30px; padding: 4px 9px; border-radius: 4px;
+  font-size: 12.5px; font-weight: 500; color: var(--ink-2);
+  transition: background var(--duration) var(--ease), color var(--duration) var(--ease);
+  white-space: nowrap;
+}
+.theme-control__option:hover { background: var(--surface-3); color: var(--ink); }
+.theme-control__option.is-active {
+  background: var(--accent); color: var(--accent-contrast);
+  font-weight: 600; box-shadow: var(--shadow-sm);
+}
+.theme-control__option.is-active:hover { background: var(--accent-hover); color: var(--accent-contrast); }
+
+@media (max-width: 1080px) {
+  .theme-control--compact .theme-control__label { display: none; }
+  .theme-control--compact .theme-control__option { min-width: 36px; min-height: 34px; padding: 4px 8px; }
+}
+
 /* Progress */
 .progress { height: 7px; background: var(--surface-3); border-radius: 4px; overflow: hidden; }
 .progress__fill { height: 100%; border-radius: 4px; background: var(--accent); transition: width 320ms var(--ease); }

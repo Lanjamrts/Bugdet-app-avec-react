@@ -118,7 +118,7 @@ describe("edge branches: schema", () => {
     }
     const result = migrateLegacy(storage)
     expect(result.backedUp).toBe(false)
-    expect(result.state.settings.theme).toBe("system")
+    expect(result.state.settings.theme).toBe("light")
   })
   it("loadState handles corrupted current storage", () => {
     const storage = {

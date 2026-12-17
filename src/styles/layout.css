@@ -108,16 +108,15 @@
 }
 .toast {
   display: flex; align-items: center; gap: var(--space-3);
-  background: var(--ink); color: var(--bg);
+  background: var(--toast-bg); color: var(--toast-text);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md); font-size: 13.5px;
 }
 .toast__message { flex: 1; }
-.toast__action { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-[data-theme="dark"] .toast__action { color: var(--accent); }
-.toast .icon-button { color: var(--bg); }
-.toast .icon-button:hover { background: rgba(255, 255, 255, 0.12); }
+.toast__action { color: var(--toast-action); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.toast .icon-button { color: var(--toast-text); }
+.toast .icon-button:hover { background: rgba(127, 127, 127, 0.2); }
 
 .update-prompt, .storage-notice {
   position: fixed; z-index: 70; right: var(--space-5);

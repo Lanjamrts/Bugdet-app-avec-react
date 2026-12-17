@@ -179,7 +179,7 @@ export function createDefaultState() {
       currency: "EUR",
       firstDayOfWeek: 1,
       csvSeparator: ";",
-      theme: "system",
+      theme: "light",
       onboardingDone: false,
     },
   }
@@ -594,7 +594,7 @@ export function migrateLegacy(storage, { currency = "EUR" } = {}) {
 
   const state = createDefaultState()
   state.settings.currency = isCurrencyCode(currency) ? currency : "EUR"
-  state.settings.theme = rawTheme === "dark" || rawTheme === "light" ? rawTheme : "system"
+  state.settings.theme = rawTheme === "dark" || rawTheme === "light" ? rawTheme : state.settings.theme
   state.settings.onboardingDone = false
 
   if (Array.isArray(rawTransactions)) {

@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest"
+import { describe, it, expect, beforeEach, afterEach } from "vitest"
+import { act } from "@testing-library/react"
 import { render, screen, within, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import App from "../App.jsx"
@@ -13,6 +14,10 @@ import { todayLocal, monthKey, shiftMonthKey } from "../lib/dates.js"
 import { setLocale } from "../lib/i18n.js"
 
 const today = todayLocal()
+
+function waitForChecked(name) {
+  expect(screen.getByRole("radio", { name })).toHaveAttribute("aria-checked", "true")
+}
 
 function seed(overrides = {}) {
   const state = createDefaultState()
@@ -47,6 +52,29 @@ beforeEach(() => {
   window.history.replaceState(null, "", "/")
 })
 
+function installMatchMedia(initial = false) {
+  let matches = initial
+  const listeners = new Set()
+  const media = {
+    media: "(prefers-color-scheme: dark)",
+    get matches() { return matches },
+    addEventListener(type, listener) { if (type === "change") listeners.add(listener) },
+    removeEventListener(type, listener) { if (type === "change") listeners.delete(listener) },
+  }
+  globalThis.matchMedia = () => media
+  return {
+    set(next) {
+      matches = next
+      listeners.forEach((listener) => listener({ matches: next, media: media.media }))
+    },
+    listenerCount: () => listeners.size,
+  }
+}
+
+afterEach(() => {
+  globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} })
+})
+
 describe("onboarding and theme", () => {
   it("starts with onboarding on a fresh profile and enters the app", async () => {
     const user = userEvent.setup()
@@ -57,14 +85,85 @@ describe("onboarding and theme", () => {
     expect(screen.getByText(/Solde de la période/)).toBeInTheDocument()
   })
 
-  it("cycles the theme and applies it to the document", async () => {
+  it("defaults a fresh profile to light even when the OS is dark and previews onboarding choices", async () => {
+    installMatchMedia(true)
+    const user = userEvent.setup()
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe("light")
+    expect(document.documentElement.style.colorScheme).toBe("light")
+    expect(document.querySelector('meta[name="theme-color"]').getAttribute("content")).toBe("#F6F4EF")
+    expect(screen.getByRole("radiogroup", { name: "Thème" })).toBeInTheDocument()
+
+    waitForChecked("Clair")
+    await user.click(screen.getByRole("radio", { name: "Sombre" }))
+    expect(document.documentElement.dataset.theme).toBe("dark")
+    expect(document.documentElement.style.colorScheme).toBe("dark")
+    expect(document.querySelector('meta[name="theme-color"]').getAttribute("content")).toBe("#16150F")
+
+    await user.click(screen.getByRole("radio", { name: "Système" }))
+    expect(document.documentElement.dataset.theme).toBe("dark")
+    await user.click(screen.getByRole("radio", { name: "Clair" }))
+    expect(document.documentElement.dataset.theme).toBe("light")
+  })
+
+  it("keeps an existing saved theme", () => {
+    const state = createDefaultState()
+    state.settings.onboardingDone = true
+    state.settings.theme = "dark"
+    localStorage.setItem(STORAGE_KEY, serializeState(state))
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe("dark")
+    expect(screen.getByRole("radio", { name: "Sombre" })).toHaveAttribute("aria-checked", "true")
+  })
+
+  it("follows the OS live in system mode and detaches when an explicit theme is picked", async () => {
+    const media = installMatchMedia(false)
+    const state = createDefaultState()
+    state.settings.onboardingDone = true
+    state.settings.theme = "system"
+    localStorage.setItem(STORAGE_KEY, serializeState(state))
+    const user = userEvent.setup()
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe("light")
+    expect(media.listenerCount()).toBe(1)
+
+    act(() => media.set(true))
+    expect(document.documentElement.dataset.theme).toBe("dark")
+
+    await user.click(screen.getByRole("radio", { name: "Clair" }))
+    expect(document.documentElement.dataset.theme).toBe("light")
+    expect(media.listenerCount()).toBe(0)
+    act(() => media.set(false))
+    act(() => media.set(true))
+    expect(document.documentElement.dataset.theme).toBe("light")
+  })
+
+  it("supports arrow-key navigation in the theme radiogroup", async () => {
     seed()
     const user = userEvent.setup()
     render(<App />)
-    const initial = document.documentElement.dataset.theme
-    expect(initial === "light" || initial === "dark").toBe(true)
-    await user.click(screen.getByRole("button", { name: /Système|Clair|Sombre/ }))
-    expect(["light", "dark"]).toContain(document.documentElement.dataset.theme)
+    const light = screen.getByRole("radio", { name: "Clair" })
+    await user.click(light)
+    expect(light).toHaveFocus()
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("radio", { name: "Sombre" })).toHaveAttribute("aria-checked", "true")
+    expect(screen.getByRole("radio", { name: "Sombre" })).toHaveFocus()
+    await user.keyboard("{End}")
+    expect(screen.getByRole("radio", { name: "Système" })).toHaveAttribute("aria-checked", "true")
+  })
+
+  it("persists the selected theme across a reload", async () => {
+    seed()
+    const user = userEvent.setup()
+    const first = render(<App />)
+    await user.click(screen.getByRole("radio", { name: "Sombre" }))
+    expect(document.documentElement.dataset.theme).toBe("dark")
+    await waitFor(() => expect(JSON.parse(localStorage.getItem(STORAGE_KEY)).settings.theme).toBe("dark"))
+    first.unmount()
+    document.documentElement.removeAttribute("data-theme")
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe("dark")
+    expect(document.querySelector('meta[name="theme-color"]').getAttribute("content")).toBe("#16150F")
   })
 })
 

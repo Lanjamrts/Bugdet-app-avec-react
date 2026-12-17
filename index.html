@@ -6,19 +6,18 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="description" content="Marge, a calm personal budget tracker. All your data stays in your browser." />
-    <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#16150F" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F6F4EF" />
     <title>Marge — Budget personnel</title>
     <script>
       (function () {
-        var theme = "system";
+        var theme = "light";
         var lang = "fr";
         try {
           var raw = localStorage.getItem("budget-state-v1");
           if (raw) {
             var parsed = JSON.parse(raw);
             if (parsed && parsed.settings) {
-              theme = parsed.settings.theme || "system";
+              theme = parsed.settings.theme || "light";
               lang = parsed.settings.locale === "en" ? "en" : "fr";
             }
           } else {
@@ -26,8 +25,13 @@
             if (legacy === "dark" || legacy === "light") theme = legacy;
           }
         } catch (error) { void error; }
-        var dark = theme === "dark" || (theme === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-        document.documentElement.dataset.theme = dark ? "dark" : "light";
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var dark = theme === "dark" || (theme === "system" && prefersDark);
+        var resolved = dark ? "dark" : "light";
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.style.colorScheme = resolved;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", dark ? "#16150F" : "#F6F4EF");
         document.documentElement.lang = lang;
       })();
     </script>

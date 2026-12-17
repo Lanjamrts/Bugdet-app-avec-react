@@ -53,6 +53,29 @@ describe("createDefaultState", () => {
     expect(state.accounts).toHaveLength(1)
     expect(state.categories.some((c) => c.type === "income")).toBe(true)
     expect(state.categories.some((c) => c.type === "expense")).toBe(true)
+    expect(state.settings.theme).toBe("light")
+  })
+})
+
+describe("theme settings", () => {
+  it("keeps an existing saved theme and defaults missing ones to light", () => {
+    for (const theme of ["light", "dark", "system"]) {
+      expect(validateSettings({ theme }).theme).toBe(theme)
+    }
+    expect(validateSettings({}).theme).toBe("light")
+    expect(validateSettings({ theme: "bogus" }).theme).toBe("light")
+  })
+  it("preserves a saved theme when loading existing storage", () => {
+    const state = createDefaultState()
+    state.settings.theme = "dark"
+    const storage = makeStorage({ [STORAGE_KEY]: serializeState(state) })
+    expect(loadState(storage).state.settings.theme).toBe("dark")
+  })
+  it("keeps explicit legacy themes and defaults a missing legacy theme to light", () => {
+    const withDark = makeStorage({ [LEGACY_KEYS.transactions]: "[]", [LEGACY_KEYS.theme]: "dark" })
+    expect(migrateLegacy(withDark).state.settings.theme).toBe("dark")
+    const withoutTheme = makeStorage({ [LEGACY_KEYS.transactions]: "[]" })
+    expect(migrateLegacy(withoutTheme).state.settings.theme).toBe("light")
   })
 })
 

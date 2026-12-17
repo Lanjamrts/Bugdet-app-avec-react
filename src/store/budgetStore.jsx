@@ -323,21 +323,6 @@ export function BudgetProvider({ children, storage }) {
     return () => globalThis.removeEventListener?.("storage", onStorage)
   }, [activeStorage])
 
-  useEffect(() => {
-    const setting = state.data.settings.theme
-    const media = globalThis.matchMedia?.("(prefers-color-scheme: dark)")
-    const apply = () => {
-      const dark = setting === "dark" || (setting === "system" && Boolean(media?.matches))
-      document.documentElement.dataset.theme = dark ? "dark" : "light"
-    }
-    apply()
-    if (setting === "system" && media?.addEventListener) {
-      media.addEventListener("change", apply)
-      return () => media.removeEventListener("change", apply)
-    }
-    return undefined
-  }, [state.data.settings.theme])
-
   const actions = useMemo(() => buildActions(dispatch), [dispatch])
   const value = useMemo(
     () => ({ state, dispatch, actions, data: state.data }),

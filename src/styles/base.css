@@ -24,7 +24,9 @@ h1, h2, h3, h4 {
 
 button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: none; }
-button:disabled { cursor: not-allowed; opacity: 0.5; }
+button:disabled { cursor: not-allowed; color: var(--muted); }
+.button:disabled, .btn:disabled { background: var(--surface-2); border-color: var(--border); color: var(--muted); }
+.icon-button:disabled { color: var(--muted); }
 a { color: var(--accent); }
 ul, ol { list-style: none; }
 img, svg { display: block; }

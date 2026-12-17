@@ -24,6 +24,8 @@ import { IconButton } from "./ui/IconButton.jsx"
 import { Icon } from "./ui/Icon.jsx"
 import { Skeleton } from "./ui/Skeleton.jsx"
 import { ToastProvider } from "./ui/Toast.jsx"
+import { ThemeControl } from "./components/ThemeControl.jsx"
+import { useAppliedTheme } from "./hooks/useTheme.js"
 
 const Reports = lazy(() => import("./pages/Reports.jsx"))
 
@@ -50,6 +52,7 @@ function Shell() {
     navigate,
     shiftMonth,
   })
+  useAppliedTheme(data.settings.theme)
 
   const currentMonth = monthKey(todayLocal())
   useEffect(() => {
@@ -86,14 +89,11 @@ function Shell() {
         </div>
         <PeriodSwitcher />
         <div className="topbar__actions">
-          <IconButton name="circle" label={t("shortcuts.title")} onClick={() => setShowHelp(true)} size={17} />
-          <IconButton
-            name={data.settings.theme === "dark" ? "sun" : data.settings.theme === "light" ? "moon" : "circle"}
-            label={t(`settings.${data.settings.theme}`)}
-            onClick={() => {
-              const cycle = ["system", "light", "dark"]
-              actions.updateSettings({ theme: cycle[(cycle.indexOf(data.settings.theme) + 1) % cycle.length] })
-            }}
+          <IconButton name="keyboard" label={t("shortcuts.title")} onClick={() => setShowHelp(true)} size={17} />
+          <ThemeControl
+            compact
+            value={data.settings.theme}
+            onChange={(theme) => actions.updateSettings({ theme })}
           />
         </div>
       </header>

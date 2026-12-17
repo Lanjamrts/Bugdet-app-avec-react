@@ -12,6 +12,7 @@ import { Input } from "../ui/Input.jsx"
 import { Select } from "../ui/Select.jsx"
 import { Dialog } from "../ui/Dialog.jsx"
 import { Badge } from "../ui/Badge.jsx"
+import { ThemeControl } from "../components/ThemeControl.jsx"
 
 function download(filename, content, type) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -180,9 +181,10 @@ export default function Settings() {
           <Select label={t("settings.csvSeparator")} value={settings.csvSeparator}
             onChange={(e) => set({ csvSeparator: e.target.value })}
             options={[{ value: ";", label: t("settings.semicolon") }, { value: ",", label: t("settings.comma") }]} />
-          <Select label={t("settings.theme")} value={settings.theme}
-            onChange={(e) => set({ theme: e.target.value })}
-            options={["system", "light", "dark"].map((value) => ({ value, label: t(`settings.${value}`) }))} />
+          <div className="field">
+            <span className="field__label">{t("settings.theme")}</span>
+            <ThemeControl value={settings.theme} onChange={(theme) => set({ theme })} />
+          </div>
         </section>
         <section className="panel">
           <h2 className="panel__title">{t("settings.data")}</h2>

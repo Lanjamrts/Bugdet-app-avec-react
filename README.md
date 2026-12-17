@@ -33,12 +33,12 @@ No TypeScript: the code is plain JavaScript with JSDoc typedefs for the main dat
 ## Getting started
 
 ```bash
-npm install --legacy-peer-deps
+npm ci               # reproducible install; .npmrc enables legacy peer resolution
 npm run dev          # local development server
 npm run lint         # ESLint (react-hooks + jsx-a11y)
 npm test             # Vitest unit and component tests
-npm run test:coverage
-npm run test:e2e     # Playwright smoke tests (uses Chrome)
+npm run test:coverage # Vitest with coverage thresholds
+npm run test:e2e     # Playwright smoke tests (system Chrome, or `npx playwright install chromium`)
 npm run build        # production build in dist/
 npm run preview      # serve the production build
 npm run format       # Prettier

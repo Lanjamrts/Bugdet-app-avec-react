@@ -14,10 +14,10 @@ export default defineConfig({
       reporter: ["text", "lcov"],
       include: ["src/lib/**", "src/store/reducer.js"],
       thresholds: {
-        lines: 85,
-        functions: 85,
+        lines: 95,
+        functions: 95,
         branches: 85,
-        statements: 85,
+        statements: 95,
       },
     },
   },
